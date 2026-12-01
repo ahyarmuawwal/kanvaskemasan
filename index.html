@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kanvas Analisa & Perancangan Kemasan UMKM — Wastra, Kriya & Pangan</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f7f5f0; /* Warm Stone / Krem Hangat */
+      color: #1c1917;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sorotan merah saat validasi gagal */
+    .field-error {
+      border-color: #dc2626 !important;
+      background-color: #fef2f2 !important;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16) !important;
+    }
+
+    /* Animasi kemunculan laporan analisis */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-reveal {
+      animation: fadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Custom Radio & Checkbox Card */
+    input[type="radio"]:checked + .option-card {
+      border-color: #065f46;
+      background-color: #ecfdf5;
+      box-shadow: 0 0 0 2px rgba(6, 95, 70, 0.2);
+    }
+
+    /* Scrollbar halus */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e7e5e4;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #a8a29e;
+      border-radius: 9999px;
+    }
+
+    /* Aturan Cetak A4 PDF Konsultan */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 11mm 13mm;
+      }
+
+      body {
+        background-color: #ffffff !important;
+        color: #1c1917 !important;
+        font-size: 9.5pt !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      .main-container {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      .card-block {
+        box-shadow: none !important;
+        border: 1px solid #d6d3d1 !important;
+        margin-bottom: 11px !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOAST NOTIFICATION (Pengganti alert) -->
+  <div id="toastBox" class="no-print fixed bottom-5 right-5 z-50 transform translate-y-28 opacity-0 transition-all duration-300 bg-stone-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-start gap-3 border border-stone-700 max-w-md">
+    <i id="toastIcon" class="fa-solid fa-circle-info text-emerald-400 text-lg mt-0.5"></i>
+    <div id="toastText" class="text-xs sm:text-sm font-medium leading-snug">Notifikasi sistem</div>
+  </div>
+
+  <!-- HEADER & TOOLBAR APLIKASI (Sembunyi saat Print) -->
+  <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Judul & Subjudul -->
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-800 to-teal-700 text-amber-50 flex items-center justify-center shadow-md shrink-0">
+            <i class="fa-solid fa-compass-drafting text-xl"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-extrabold text-stone-900 tracking-tight">
+                Kanvas Analisa &amp; Perancangan Kemasan UMKM
+              </h1>
+              <span class="px-2.5 py-0.5 text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 rounded-full">
+                Wastra · Kriya · Pangan
+              </span>
+            </div>
+            <p class="text-xs text-stone-500 mt-0.5">
+              Lengkapi seluruh isian wajib, lalu tekan <strong>Analisis &amp; Tampilkan Kesimpulan Kemasan</strong> untuk menghasilkan brief konsultan &amp; PDF.
+            </p>
+          </div>
+        </div>
+
+        <!-- Indikator Progres Real-Time -->
+        <div class="bg-stone-100 border border-stone-200 rounded-xl px-3.5 py-2 min-w-[210px]">
+          <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+            <span class="text-stone-600">Kelengkapan Isian Wajib</span>
+            <span id="progressPercentText" class="font-mono text-emerald-800">0%</span>
+          </div>
+          <div class="w-full h-2 bg-stone-200 rounded-full overflow-hidden">
+            <div id="progressBarFill" class="h-full bg-gradient-to-r from-emerald-700 to-teal-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Baris Tombol Preset & Reset -->
+      <div class="mt-3 pt-2.5 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-bold text-stone-500 mr-1"><i class="fa-solid fa-wand-sparkles text-amber-600"></i> Simulasi Cepat:</span>
+          <button type="button" onclick="applyPreset('kalung')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition cursor-pointer">
+            📿 Contoh: Kalung Etnik Wastra
+          </button>
+          <button type="button" onclick="applyPreset('tas_rajut')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 transition cursor-pointer">
+            👜 Contoh: Tas Rajut / Kain Wastra
+          </button>
+          <button type="button" onclick="applyPreset('kopi_pangan')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-300 transition cursor-pointer">
+            ☕ Contoh: Kopi / Keripik UMKM
+          </button>
+        </div>
+
+        <button type="button" onclick="resetCanvasForm()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span>Reset Form</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- KONTEN UTAMA -->
+  <main class="main-container max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+
+    <!-- KOTAK PERINGATAN VALIDASI (Muncul jika tombol analisis diklik saat form belum lengkap) -->
+    <div id="validationAlertBox" class="no-print hidden bg-rose-50 border-2 border-rose-500 rounded-2xl p-4 sm:p-5 shadow-md">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div class="flex-1">
+          <h3 class="text-sm font-extrabold text-rose-950">Analisis Belum Dapat Ditampilkan — Lengkapi Bagian Wajib Berikut:</h3>
+          <p class="text-xs text-rose-800 mt-0.5">Silakan lengkapi kolom atau pilihan yang diberi sorotan merah di bawah ini sebelum melihat kesimpulan:</p>
+          <ul id="validationErrorItems" class="mt-2 text-xs text-rose-900 list-disc list-inside space-y-1 font-semibold"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- FORMULIR INPUT (Sembunyi saat Print jika hasil sudah dicetak rapi)      -->
+    <!-- ======================================================================= -->
+    <form id="canvasInputForm" novalidate class="no-print space-y-6">
+
+      <!-- BAGIAN A: IDENTITAS PRODUK & TARGET BISNIS -->
+      <section class="card-block bg-white rounded-2xl border border-stone-200 shadow-sm p-5 sm:p-6">
+        <div class="flex items-center gap-3 border-b border-stone-100 pb-4 mb-5">
+          <span class="w-8 h-8 rounded-xl bg-emerald-800 text-white text-sm font-extrabold flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-tag"></i>
+          </span>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-stone-900">Identitas Produk &amp; Target Bisnis</h2>
+            <p class="text-xs text-stone-500">Informasi dasar merek, kategori kriya/wastra/pangan, ukuran produk, dan target harga</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div>
+            <label for="brandName" class="block text-xs font-bold text-stone-700 mb-1">Nama Usaha / Merek <span class="text-rose-600">*</span></label>
+            <input type="text" id="brandName" oninput="onInputChanged()" placeholder="Misal: Kriya Tenun Nusantara" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-stone-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100 outline-none transition">
+          </div>
+
+          <div>
+            <label for="productName" class="block text-xs font-bold text-stone-700 mb-1">Nama Produk &amp; Varian <span class="text-rose-600">*</span></label>
+            <input type="text" id="productName" oninput="onInputChanged()" placeholder="Misal: Kalung Etnik Manik & Tenun" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-stone-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100 outline-none transition">
+          </div>
+
+          <div>
+            <label for="productCategory" class="block text-xs font-bold text-stone-700 mb-1">Kategori Utama Produk <span class="text-rose-600">*</span></label>
+            <select id="productCategory" onchange="onInputChanged()" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-stone-300 bg-white focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100 outline-none transition font-medium">
+              <option value="">-- Pilih Kategori Produk --</option>
+              <option value="wastra">Wastra / Kain Tradisional (Tenun, Batik, Songket, Ecoprint)</option>
+              <option value="aksesoris">Aksesoris &amp; Perhiasan Kriya (Kalung Etnik, Gelang, Bros, Manik)</option>
+              <option value="rajutan">Tas Rajut / Anyaman / Produk Kulit Kriya</option>
+              <option value="kriya_dekor">Kerajinan Dekorasi / Kayu / Keramik / Souvenir</option>
+              <option value="pangan_kering">Pangan Kering &amp; Renyah (Keripik, Kue Kering)</option>
+              <option value="pangan_bubuk">Bubuk / Biji / Rempah / Kopi</option>
+              <option value="pangan_basah">Pangan Basah / Berminyak / Cair / Sambal / Madu</option>
+              <option value="kosmetik">Kosmetik / Perawatan Diri Natural (Sabun, Scrub, Oil)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="productDimension" class="block text-xs font-bold text-stone-700 mb-1">Dimensi Fisik / Berat Bersih Produk <span class="text-rose-600">*</span></label>
+            <input type="text" id="productDimension" oninput="onInputChanged()" placeholder="Misal: 25 x 18 x 5 cm atau 150 gram" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-stone-300 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100 outline-none transition">
+          </div>
+
+          <div>
+            <label for="sellingPrice" class="block text-xs font-bold text-stone-700 mb-1">Harga Jual Konsumen / HET (Rp) <span class="text-rose-600">*</span></label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-stone-400">Rp</span>
+              <input type="number" id="sellingPrice" oninput="onInputChanged(); recalculateCostTable();" placeholder="185000" min="1" class="w-full pl-9 pr-3.5 py-2.5 text-sm rounded-xl border border-stone-300 font-mono focus:border-emerald-700 outline-none">
+            </div>
+          </div>
+
+          <div>
+            <label for="monthlyCapacity" class="block text-xs font-bold text-stone-700 mb-1">Target Kapasitas Produksi / Bulan <span class="text-rose-600">*</span></label>
+            <div class="relative">
+              <input type="number" id="monthlyCapacity" oninput="onInputChanged()" placeholder="150" min="1" class="w-full pl-3.5 pr-12 py-2.5 text-sm rounded-xl border border-stone-300 font-mono focus:border-emerald-700 outline-none">
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-stone-400">unit</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BLOK 1: DIAGNOSIS PRODUK, ANCAMAN KERUSAKAN & KANAL JUAL -->
+      <section class="card-block bg-white rounded-2xl border border-stone-200 shadow-sm p-5 sm:p-6">
+        <div class="flex items-center gap-3 border-b border-stone-100 pb-4 mb-5">
+          <span class="w-8 h-8 rounded-xl bg-emerald-800 text-white text-sm font-extrabold flex items-center justify-center shrink-0">1</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-stone-900">Blok 1: Diagnosis Produk, Ancaman Kerusakan &amp; Kanal Jual</h2>
+            <p class="text-xs text-stone-500">Identifikasi risiko kerusakan fisik/material, target pasar, dan kelas harga produk</p>
+          </div>
+        </div>
+
+        <!-- Karakter & Ancaman Utama Produk (Checkbox minimal 1) -->
+        <div id="group_threats" class="mb-5 p-4 rounded-xl border border-stone-200 bg-stone-50/70">
+          <label class="block text-xs font-bold text-stone-800 mb-2.5">
+            Karakter &amp; Ancaman Utama Produk (Pilih minimal 1 yang paling berisiko) <span class="text-rose-600">*</span>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-stone-200 bg-white hover:border-emerald-500 cursor-pointer transition">
+              <input type="checkbox" name="threat" value="kusut_lipat" onchange="onInputChanged()" class="mt-0.5 rounded text-emerald-700 focus:ring-emerald-600">
+              <span class="text-stone-700 leading-snug"><strong>Mudah kusut / berubah bentuk jika terlipat</strong><br><span class="text-[11px] text-stone-500">Khas Wastra (Tenun/Batik/Songket) &amp; Tas Rajut/Anyaman</span></span>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-stone-200 bg-white hover:border-emerald-500 cursor-pointer transition">
+              <input type="checkbox" name="threat" value="tangled_gores" onchange="onInputChanged()" class="mt-0.5 rounded text-emerald-700 focus:ring-emerald-600">
+              <span class="text-stone-700 leading-snug"><strong>Rantai / tali mudah kusut (tangled) &amp; tergores</strong><br><span class="text-[11px] text-stone-500">Khas Kalung Etnik, Gelang, Bros &amp; Perhiasan Kriya</span></span>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-stone-200 bg-white hover:border-emerald-500 cursor-pointer transition">
+              <input type="checkbox" name="threat" value="penyok_pecah" onchange="onInputChanged()" class="mt-0.5 rounded text-emerald-700 focus:ring-emerald-600">
+              <span class="text-stone-700 leading-snug"><strong>Rawan penyok / pecah saat ditumpuk ekspedisi</strong><br><span class="text-[11px] text-stone-500">Kerajinan keramik, kayu ukir, keripik, atau botol kaca</span></span>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-stone-200 bg-white hover:border-emerald-500 cursor-pointer transition">
+              <input type="checkbox" name="threat" value="lembap_jamur" onchange="onInputChanged()" class="mt-0.5 rounded text-emerald-700 focus:ring-emerald-600">
+              <span class="text-stone-700 leading-snug"><strong>Sensitif kelembapan / jamur / bau apek / tarnish</strong><br><span class="text-[11px] text-stone-500">Serat alam, kulit, logam tembaga/perak, kue kering</span></span>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-stone-200 bg-white hover:border-emerald-500 cursor-pointer transition">
+              <input type="checkbox" name="threat" value="oksigen_uv" onchange="onInputChanged()" class="mt-0.5 rounded text-emerald-700 focus:ring-emerald-600">
+              <span class="text-stone-700 leading-snug"><strong>Sensitif oksigen / cahaya UV / warna pudar</strong><br><span class="text-[11px] text-stone-500">Pewarna alam wastra (ecoprint), kopi bubuk, rempah</span></span>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-xl border border-stone-200 bg-white hover:border-emerald-500 cursor-pointer transition">
+              <input type="checkbox" name="threat" value="bocor_mikroba" onchange="onInputChanged()" class="mt-0.5 rounded text-emerald-700 focus:ring-emerald-600">
+              <span class="text-stone-700 leading-snug"><strong>Rawan bocor / tumpah / kontaminasi mikroba</strong><br><span class="text-[11px] text-stone-500">Sambal, madu, saus, minuman, atau kosmetik cair/oil</span></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Kanal Penjualan & Segmen Positioning Harga -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="salesChannel" class="block text-xs font-bold text-stone-700 mb-1">Kanal Penjualan Utama <span class="text-rose-600">*</span></label>
+            <select id="salesChannel" onchange="onInputChanged()" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-stone-300 bg-white focus:border-emerald-700 outline-none">
+              <option value="">-- Pilih Kanal Penjualan Utama --</option>
+              <option value="galeri_pameran">Pameran Kriya / Galeri / Butik / Oleh-oleh</option>
+              <option value="marketplace">Marketplace &amp; Kirim Ekspedisi Antarpulau</option>
+              <option value="hampers_gift">Hampers / Corporate Gift / Souvenir</option>
+              <option value="ritel_modern">Ritel Modern / Minimarket</option>
+              <option value="ekspor">Ekspor / Pasar Internasional</option>
+              <option value="warung_lokal">Warung / Pasar Lokal</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="priceSegment" class="block text-xs font-bold text-stone-700 mb-1">Segmen &amp; Positioning Harga <span class="text-rose-600">*</span></label>
+            <select id="priceSegment" onchange="onInputChanged()" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-stone-300 bg-white focus:border-emerald-700 outline-none">
+              <option value="">-- Pilih Segmen &amp; Positioning Harga --</option>
+              <option value="ekonomis">Ekonomis / Harian</option>
+              <option value="menengah">Menengah / Artisan Lokal</option>
+              <option value="premium">Premium / Eksklusif / Kolektor</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- BLOK 2: OPERASIONAL & PREFERENSI PRODUKSI KEMASAN -->
+      <section class="card-block bg-white rounded-2xl border border-stone-200 shadow-sm p-5 sm:p-6">
+        <div class="flex items-center gap-3 border-b border-stone-100 pb-4 mb-5">
+          <span class="w-8 h-8 rounded-xl bg-emerald-800 text-white text-sm font-extrabold flex items-center justify-center shrink-0">2</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-stone-900">Blok 2: Operasional &amp; Preferensi Produksi Kemasan</h2>
+            <p class="text-xs text-stone-500">Ketersediaan alat di workshop/rumah produksi, skala MOQ cetak, dan arah visual kemasan</p>
+          </div>
+        </div>
+
+        <!-- Ketersediaan Alat Kemas di Workshop (Checkbox minimal 1) -->
+        <div id="group_tools" class="mb-5 p-4 rounded-xl border border-stone-200 bg-stone-50/70">
+          <label class="block text-xs font-bold text-stone-800 mb-2.5">
+            Ketersediaan Alat Kemas di Workshop (Pilih minimal 1) <span class="text-rose-600">*</span>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-stone-200 bg-white hover:border-emerald-500 cursor-pointer">
+              <input type="checkbox" name="workshopTool" value="manual" onchange="onInputChanged()" class="mt-0.5 rounded text-emerald-700">
+              <span class="text-stone-700"><strong>Manual / Sederhana</strong> (Gunting, lem, pita, tali rami, stempel, pelubang kertas)</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-stone-200 bg-white hover:border-emerald-500 cursor-pointer">
+              <input type="checkbox" name="workshopTool" value="sealer_heatgun" onchange="onInputChanged()" class="mt-0.5 rounded text-emerald-700">
+              <span class="text-stone-700"><strong>Impulse Sealer / Heat Gun</strong> (Penyegel plastik/pouch &amp; shrink band)</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-stone-200 bg-white hover:border-emerald-500 cursor-pointer">
+              <input type="checkbox" name="workshopTool" value="vacuum_filling" onchange="onInputChanged()" class="mt-0.5 rounded text-emerald-700">
+              <span class="text-stone-700"><strong>Vacuum Sealer / Mesin Filling</strong> (Pengemasan semi-otomatis)</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-stone-200 bg-white hover:border-emerald-500 cursor-pointer">
+              <input type="checkbox" name="workshopTool" value="percetakan_luar" onchange="onInputChanged()" class="mt-0.5 rounded text-emerald-700">
+              <span class="text-stone-700"><strong>Makloon / Cetak di Percetakan Luar</strong> (Digital print / offset / sablon)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Target MOQ Kemasan & Nuansa Visual -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="targetMoq" class="block text-xs font-bold text-stone-700 mb-1">Target MOQ (Jumlah Pesan Minimal) Kemasan <span class="text-rose-600">*</span></label>
+            <select id="targetMoq" onchange="onInputChanged()" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-stone-300 bg-white focus:border-emerald-700 outline-none">
+              <option value="">-- Pilih Target MOQ Kemasan --</option>
+              <option value="mikro">Mikro / Uji Pasar (&lt; 100 pcs)</option>
+              <option value="kecil">Kecil (100 – 500 pcs)</option>
+              <option value="menengah_besar">Menengah – Besar (&gt; 1.000 pcs)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="visualTheme" class="block text-xs font-bold text-stone-700 mb-1">Nuansa Visual &amp; Keberlanjutan <span class="text-rose-600">*</span></label>
+            <select id="visualTheme" onchange="onInputChanged()" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-stone-300 bg-white focus:border-emerald-700 outline-none">
+              <option value="">-- Pilih Nuansa Visual Kemasan --</option>
+              <option value="ecocraft">Eco-Craft / Ramah Lingkungan (Kraft, Blacu, Tali Rami)</option>
+              <option value="elegan_butik">Elegan / Butik Minimalis (Rigid Box, Laminasi Doff, Pita)</option>
+              <option value="display_transparan">Display-Ready / Transparan (Window Box, Mika/PET)</option>
+              <option value="proteksi_maksimal">Proteksi Maksimal / Heavy Duty (Foil, Corrugated)</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- BLOK 3: KALKULATOR BIAYA KEMASAN PER UNIT -->
+      <section class="card-block bg-white rounded-2xl border border-stone-200 shadow-sm p-5 sm:p-6">
+        <div class="flex items-center gap-3 border-b border-stone-100 pb-4 mb-5">
+          <span class="w-8 h-8 rounded-xl bg-emerald-800 text-white text-sm font-extrabold flex items-center justify-center shrink-0">3</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-stone-900">Blok 3: Kalkulator Biaya Kemasan per Unit</h2>
+            <p class="text-xs text-stone-500">Isi harga beli paket bahan dan kapasitas unit per paket (minimal Kemasan Primer atau Label terisi &gt; 0)</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-stone-200">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-stone-100 text-stone-700 border-b border-stone-200 text-xs">
+                <th class="py-2.5 px-3 font-bold">Komponen Biaya Kemasan</th>
+                <th class="py-2.5 px-3 font-bold w-36">Harga Paket (Rp)</th>
+                <th class="py-2.5 px-3 font-bold w-28">Jml Unit / Paket</th>
+                <th class="py-2.5 px-3 font-bold text-right w-32">Biaya / Unit</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-200">
+              <tr>
+                <td class="py-2.5 px-3 font-medium text-stone-800">
+                  1. Kemasan Primer
+                  <span class="text-[11px] text-stone-500 block">Box bantal/rigid, kantong blacu serut, pouch, botol, mailer box</span>
+                </td>
+                <td class="py-2 px-3"><input type="number" id="costPrice1" oninput="onInputChanged(); recalculateCostTable();" placeholder="0" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 font-mono text-xs"></td>
+                <td class="py-2 px-3"><input type="number" id="costQty1" oninput="onInputChanged(); recalculateCostTable();" placeholder="50" min="1" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 font-mono text-xs"></td>
+                <td id="costUnit1" class="py-2.5 px-3 text-right font-mono font-semibold text-stone-800">Rp 0</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-medium text-stone-800">
+                  2. Kemasan Sekunder / Pelindung Dalam
+                  <span class="text-[11px] text-stone-500 block">Kertas tisu bebas asam, kartu penyangga kalung, stuffing paper, sleeve</span>
+                </td>
+                <td class="py-2 px-3"><input type="number" id="costPrice2" oninput="onInputChanged(); recalculateCostTable();" placeholder="0" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 font-mono text-xs"></td>
+                <td class="py-2 px-3"><input type="number" id="costQty2" oninput="onInputChanged(); recalculateCostTable();" placeholder="100" min="1" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 font-mono text-xs"></td>
+                <td id="costUnit2" class="py-2.5 px-3 text-right font-mono font-semibold text-stone-800">Rp 0</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-medium text-stone-800">
+                  3. Label / Hang Tag / Stiker / Kartu Cerita
+                  <span class="text-[11px] text-stone-500 block">Hang tag kraft/ivory, woven label, story card pengrajin, stiker segel</span>
+                </td>
+                <td class="py-2 px-3"><input type="number" id="costPrice3" oninput="onInputChanged(); recalculateCostTable();" placeholder="0" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 font-mono text-xs"></td>
+                <td class="py-2 px-3"><input type="number" id="costQty3" oninput="onInputChanged(); recalculateCostTable();" placeholder="100" min="1" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 font-mono text-xs"></td>
+                <td id="costUnit3" class="py-2.5 px-3 text-right font-mono font-semibold text-stone-800">Rp 0</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-medium text-stone-800">
+                  4. Aksesori &amp; Pengawet
+                  <span class="text-[11px] text-stone-500 block">Tali rami, pita grosgrain, peniti bohlam, silica gel, strip anti-tarnish</span>
+                </td>
+                <td class="py-2 px-3"><input type="number" id="costPrice4" oninput="onInputChanged(); recalculateCostTable();" placeholder="0" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 font-mono text-xs"></td>
+                <td class="py-2 px-3"><input type="number" id="costQty4" oninput="onInputChanged(); recalculateCostTable();" placeholder="100" min="1" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 font-mono text-xs"></td>
+                <td id="costUnit4" class="py-2.5 px-3 text-right font-mono font-semibold text-stone-800">Rp 0</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 font-medium text-stone-800">
+                  5. Kemasan Tersier &amp; Pengaman Kirim
+                  <span class="text-[11px] text-stone-500 block">Kardus kirim corrugated, paper honeycomb wrap, bubble wrap</span>
+                </td>
+                <td class="py-2 px-3"><input type="number" id="costPrice5" oninput="onInputChanged(); recalculateCostTable();" placeholder="0" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 font-mono text-xs"></td>
+                <td class="py-2 px-3"><input type="number" id="costQty5" oninput="onInputChanged(); recalculateCostTable();" placeholder="20" min="1" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 font-mono text-xs"></td>
+                <td id="costUnit5" class="py-2.5 px-3 text-right font-mono font-semibold text-stone-800">Rp 0</td>
+              </tr>
+            </tbody>
+            <tfoot class="bg-stone-50 border-t-2 border-stone-300 text-xs">
+              <tr>
+                <td colspan="3" class="py-2 px-3 font-bold text-stone-700">Subtotal Biaya Kemasan (1 s.d. 5)</td>
+                <td id="costSubtotalCell" class="py-2 px-3 text-right font-mono font-bold text-stone-900">Rp 0</td>
+              </tr>
+              <tr>
+                <td colspan="3" class="py-2 px-3 font-medium text-stone-600">Cadangan Reject / Rusak Kemas (5%)</td>
+                <td id="costRejectCell" class="py-2 px-3 text-right font-mono font-medium text-stone-600">Rp 0</td>
+              </tr>
+              <tr class="bg-amber-50/80 text-stone-950 border-t border-amber-200">
+                <td colspan="3" class="py-2.5 px-3 font-extrabold text-xs sm:text-sm">TOTAL BIAYA KEMASAN PER UNIT</td>
+                <td id="costTotalCell" class="py-2.5 px-3 text-right font-mono font-extrabold text-sm sm:text-base text-emerald-900">Rp 0</td>
+              </tr>
+              <tr class="bg-stone-100 text-stone-800">
+                <td colspan="3" class="py-2 px-3 font-bold">Rasio Biaya Kemasan terhadap Harga Jual (HET)</td>
+                <td id="costRatioCell" class="py-2 px-3 text-right font-mono font-extrabold text-stone-900">0,0%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <!-- BLOK 4: MATRIKS SKOR KECOCOKAN 4 PILAR (8 KRITERIA) -->
+      <section class="card-block bg-white rounded-2xl border border-stone-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-4 mb-5">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-xl bg-emerald-800 text-white text-sm font-extrabold flex items-center justify-center shrink-0">4</span>
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-stone-900">Blok 4: Matriks Skor Kecocokan 4 Pilar (8 Kriteria) <span class="text-rose-600">*</span></h2>
+              <p class="text-xs text-stone-500">Beri nilai <strong>1</strong> (Berisiko) s.d. <strong>4</strong> (Sangat Sesuai) pada seluruh 8 kriteria berikut</p>
+            </div>
+          </div>
+          <span id="matrixFilledCounter" class="px-3 py-1 rounded-full text-xs font-bold bg-stone-100 text-stone-700 border border-stone-200">
+            Terisi: 0 / 8 kriteria
+          </span>
+        </div>
+
+        <div id="pillarCriteriaList" class="space-y-3">
+          <!-- Diisi via JavaScript -->
+        </div>
+
+        <!-- Catatan Tambahan untuk Konsultan -->
+        <div class="mt-5 pt-4 border-t border-stone-100">
+          <label for="consultantNotesInput" class="block text-xs font-bold text-stone-700 mb-1.5">
+            Catatan Tambahan / Pertanyaan Khusus untuk Konsultan Kemasan (Opsional)
+          </label>
+          <textarea id="consultantNotesInput" rows="2" oninput="onInputChanged()" placeholder="Misal: Kami ingin saran ukuran hang tag yang pas untuk kalung manik agar tidak menenggelamkan liontin..." class="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-stone-300 focus:border-emerald-700 outline-none"></textarea>
+        </div>
+      </section>
+
+      <!-- TOMBOL AKSI UTAMA -->
+      <div class="pt-1 pb-4">
+        <button type="button" id="analyzeBtn" onclick="executeCanvasAnalysis()" class="w-full py-4 px-6 rounded-2xl text-base sm:text-lg font-extrabold text-white bg-gradient-to-r from-emerald-800 via-teal-700 to-emerald-800 hover:from-emerald-900 hover:to-teal-800 shadow-xl hover:shadow-2xl transform hover:-translate-y-0.5 transition flex items-center justify-center gap-3 cursor-pointer">
+          <i class="fa-solid fa-wand-magic-sparkles text-xl text-amber-300"></i>
+          <span>Analisis &amp; Tampilkan Kesimpulan Kemasan</span>
+        </button>
+      </div>
+    </form>
+
+    <!-- ======================================================================= -->
+    <!-- KOTAK STATUS TERKUNCI (MUNCUL DI AWAL & SAAT DATA DIUBAH)               -->
+    <!-- ======================================================================= -->
+    <section id="lockedPanelBox" class="no-print bg-white rounded-2xl border-2 border-dashed border-stone-300 p-8 sm:p-10 text-center shadow-sm">
+      <div class="w-16 h-16 rounded-2xl bg-amber-50 text-amber-800 border border-amber-200 flex items-center justify-center mx-auto mb-4 text-2xl">
+        <i id="lockedPanelIcon" class="fa-solid fa-lock"></i>
+      </div>
+      <h2 id="lockedPanelTitle" class="text-base sm:text-lg font-extrabold text-stone-900">
+        Hasil Analisis, Rekomendasi Kemasan &amp; Blueprint Visual Masih Terkunci
+      </h2>
+      <p id="lockedPanelDesc" class="text-xs sm:text-sm text-stone-500 max-w-2xl mx-auto mt-1.5 leading-relaxed">
+        Kesimpulan bahan/model kemasan (termasuk solusi khusus Wastra, Kalung/Aksesoris, Tas Rajut, Kriya &amp; Pangan), rekomendasi <strong>Hang Tag / Label</strong>, ilustrasi blueprint SVG dinamis, dan ringkasan siap cetak PDF akan tampil di sini setelah seluruh kolom wajib terisi dan tombol <strong>"Analisis &amp; Tampilkan Kesimpulan Kemasan"</strong> ditekan.
+      </p>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- LAPORAN HASIL ANALISIS & REKOMENDASI KONSULTAN (TERSEMBUNYI DI AWAL)    -->
+    <!-- ======================================================================= -->
+    <div id="consultantReportSection" style="display: none;" class="space-y-6">
+
+      <!-- 1. KOP & RINGKASAN SKOR KECOCOKAN -->
+      <section class="card-block bg-stone-900 text-amber-50 rounded-2xl p-6 shadow-lg border border-stone-800">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-stone-700 pb-4">
+          <div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-amber-500/20 border border-amber-400/30 text-amber-300 text-[11px] font-bold uppercase tracking-wider mb-2">
+              <i class="fa-solid fa-file-signature"></i> Dokumen Brief Konsultan Perancangan Kemasan UMKM
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+              HASIL ANALISIS &amp; REKOMENDASI KEMASAN
+            </h2>
+            <p class="text-xs sm:text-sm text-stone-300 mt-1">
+              <span id="repBrand" class="font-bold text-white">-</span> · <span id="repProduct">-</span> (<span id="repDim">-</span>)
+            </p>
+          </div>
+
+          <div class="flex flex-col sm:items-end gap-1.5">
+            <span id="repStatusBadge" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold uppercase tracking-wide bg-emerald-600 text-white">
+              STATUS KELAYAKAN
+            </span>
+            <span class="text-[11px] text-stone-400 font-mono">
+              Dicetak / Dianalisis: <span id="repDate" class="text-stone-200">-</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- 4 Metrik Ringkas -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
+          <div class="bg-stone-800/90 rounded-xl p-3 border border-stone-700">
+            <div class="text-[10px] font-bold uppercase text-stone-400">Kategori Produk</div>
+            <div id="repQuickCat" class="text-xs sm:text-sm font-extrabold text-amber-300 mt-0.5">-</div>
+          </div>
+          <div class="bg-stone-800/90 rounded-xl p-3 border border-stone-700">
+            <div class="text-[10px] font-bold uppercase text-stone-400">Skor Kecocokan 4 Pilar</div>
+            <div id="repQuickScore" class="text-xs sm:text-sm font-extrabold font-mono text-emerald-400 mt-0.5">0 / 32</div>
+          </div>
+          <div class="bg-stone-800/90 rounded-xl p-3 border border-stone-700">
+            <div class="text-[10px] font-bold uppercase text-stone-400">Total HPP Kemasan</div>
+            <div id="repQuickCost" class="text-xs sm:text-sm font-extrabold font-mono text-white mt-0.5">Rp 0 / unit</div>
+          </div>
+          <div class="bg-stone-800/90 rounded-xl p-3 border border-stone-700">
+            <div class="text-[10px] font-bold uppercase text-stone-400">Rasio Biaya vs HET</div>
+            <div id="repQuickRatio" class="text-xs sm:text-sm font-extrabold font-mono text-amber-300 mt-0.5">0%</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. RINGKASAN DATA ISIAN INPUT (Penting untuk Dokumen Brief PDF Konsultan) -->
+      <section class="card-block bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
+        <div class="flex items-center gap-2.5 border-b border-stone-100 pb-3 mb-3">
+          <div class="w-8 h-8 rounded-lg bg-stone-100 text-stone-700 flex items-center justify-center text-sm shrink-0">
+            <i class="fa-solid fa-clipboard-list"></i>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-stone-900">1. Ringkasan Data Isian &amp; Profil Bisnis UMKM</h3>
+            <p class="text-[11px] text-stone-500">Rekapitulasi parameter input yang digunakan sebagai dasar analisis konsultan</p>
+          </div>
+        </div>
+        <div id="repInputSummaryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+      </section>
+
+      <!-- GRID UTAMA: REKOMENDASI TEKNIS (KIRI) & BLUEPRINT SVG DINAMIS (KANAN) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- KOLOM KIRI (7 Kolom): Model & Bahan, Sistem Pelabelan, Fitur & Strategi -->
+        <div class="lg:col-span-7 space-y-5">
+
+          <!-- 3. REKOMENDASI MODEL & BAHAN KEMASAN (PRIMER, SEKUNDER, TERSIER) -->
+          <section class="card-block bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
+            <div class="flex items-center gap-2.5 border-b border-stone-100 pb-3 mb-3">
+              <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center text-sm shrink-0">
+                <i class="fa-solid fa-box-open"></i>
+              </div>
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-stone-900">2. Rekomendasi Model &amp; Bahan Kemasan</h3>
+                <p class="text-[11px] text-stone-500">Arsitektur kemasan Primer, Sekunder / Pelindung Dalam &amp; Tersier</p>
+              </div>
+            </div>
+            <div id="repPackagingSpec" class="text-xs sm:text-[13px] leading-relaxed text-stone-700 space-y-2.5"></div>
+          </section>
+
+          <!-- 4. REKOMENDASI SISTEM PELABELAN (HANG TAG, STORY CARD, WOVEN / REGULASI) -->
+          <section class="card-block bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
+            <div class="flex items-center gap-2.5 border-b border-stone-100 pb-3 mb-3">
+              <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-sm shrink-0">
+                <i class="fa-solid fa-tags"></i>
+              </div>
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-stone-900">3. Rekomendasi Sistem Pelabelan (Label Utama &amp; Pendamping)</h3>
+                <p class="text-[11px] text-stone-500">Spesifikasi Hang Tag, pengikat ramah serat, Story Card, Care Card, atau label regulasi</p>
+              </div>
+            </div>
+            <div id="repLabelingSpec" class="text-xs sm:text-[13px] leading-relaxed text-stone-700 space-y-2.5"></div>
+          </section>
+
+          <!-- 5. REKOMENDASI FITUR FUNGSIONAL & STRATEGI PRODUKSI / MOQ -->
+          <section class="card-block bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
+            <div class="flex items-center gap-2.5 border-b border-stone-100 pb-3 mb-3">
+              <div class="w-8 h-8 rounded-lg bg-teal-100 text-teal-800 flex items-center justify-center text-sm shrink-0">
+                <i class="fa-solid fa-gears"></i>
+              </div>
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-stone-900">4. Fitur Fungsional &amp; Strategi Produksi Kemasan</h3>
+                <p class="text-[11px] text-stone-500">Penyesuaian metode produksi dengan alat workshop, MOQ, dan tahapan uji prototipe</p>
+              </div>
+            </div>
+            <div id="repProductionStrategy" class="text-xs sm:text-[13px] leading-relaxed text-stone-700 space-y-2.5"></div>
+          </section>
+
+        </div>
+
+        <!-- KOLOM KANAN (5 Kolom): CONTOH VISUAL BLUEPRINT SVG & EVALUASI BIAYA/SKOR -->
+        <div class="lg:col-span-5 space-y-5">
+
+          <!-- 6. CONTOH VISUAL BLUEPRINT SVG DINAMIS -->
+          <section class="card-block bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 bg-stone-800 text-white flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <i class="fa-solid fa-pen-ruler text-amber-400"></i>
+                <h3 class="text-sm font-bold">5. Contoh Visual Blueprint Kemasan &amp; Label</h3>
+              </div>
+              <span id="svgBadgeLabel" class="text-[11px] font-mono bg-stone-700 text-amber-200 px-2.5 py-0.5 rounded">
+                Skema Teknis
+              </span>
+            </div>
+
+            <div class="p-4 bg-stone-100/80">
+              <div class="bg-white rounded-xl border border-stone-200 p-2.5 shadow-inner">
+                <svg id="packagingBlueprintSvg" viewBox="0 0 460 365" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <pattern id="draftGrid" width="18" height="18" patternUnits="userSpaceOnUse">
+                      <path d="M 18 0 L 0 0 0 18" fill="none" stroke="#f5f5f4" stroke-width="1"/>
+                    </pattern>
+                    <linearGradient id="kraftGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#e7d3b5"/>
+                      <stop offset="50%" stop-color="#d6bc94"/>
+                      <stop offset="100%" stop-color="#c2a375"/>
+                    </linearGradient>
+                    <linearGradient id="foilGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#e7e5e4"/>
+                      <stop offset="50%" stop-color="#fafaf9"/>
+                      <stop offset="100%" stop-color="#d6d3d1"/>
+                    </linearGradient>
+                  </defs>
+                  <rect width="460" height="365" fill="url(#draftGrid)" rx="8"/>
+                  <g id="svgCanvasLayer"></g>
+                </svg>
+              </div>
+              <p id="svgCaptionText" class="text-[11px] text-stone-600 mt-2.5 leading-snug text-center font-medium">
+                Ilustrasi arsitektur kemasan, posisi Hang Tag / label, dan zona informasi produk.
+              </p>
+            </div>
+          </section>
+
+          <!-- 7. EVALUASI BIAYA & CATATAN PERBAIKAN MATRIKS 4 PILAR -->
+          <section class="card-block bg-white rounded-2xl border border-stone-200 shadow-sm p-5">
+            <div class="flex items-center gap-2.5 border-b border-stone-100 pb-3 mb-3">
+              <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-sm shrink-0">
+                <i class="fa-solid fa-scale-balanced"></i>
+              </div>
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-stone-900">6. Evaluasi Kelayakan Biaya &amp; Skor 4 Pilar</h3>
+                <p class="text-[11px] text-stone-500">Analisis margin kemasan &amp; rekomendasi tindak lanjut prioritas</p>
+              </div>
+            </div>
+            <div id="repFeasibilityEval" class="text-xs sm:text-[13px] leading-relaxed text-stone-700 space-y-3"></div>
+          </section>
+
+        </div>
+      </div>
+
+      <!-- 8. LEMBAR PENGESAHAN & TANDA TANGAN KONSULTAN (SIAP CETAK A4) -->
+      <section class="card-block bg-white rounded-2xl border border-stone-200 p-5 sm:p-6">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-stone-700 mb-3">
+          Catatan Khusus Pelaku UMKM &amp; Lembar Pengesahan Konsultasi
+        </h3>
+        <div id="repUserNotesBox" class="text-xs text-stone-700 bg-stone-50 p-3.5 rounded-xl border border-stone-200 mb-6 italic">
+          Tidak ada catatan tambahan dari pelaku UMKM.
+        </div>
+
+        <div class="grid grid-cols-2 gap-8 pt-2 text-center text-xs">
+          <div>
+            <p class="text-stone-500 mb-14">Disusun oleh Pelaku UMKM,</p>
+            <div class="border-b border-stone-400 w-48 mx-auto mb-1"></div>
+            <p id="signBrandOwner" class="font-bold text-stone-900">( Pemilik Usaha / Merek )</p>
+          </div>
+          <div>
+            <p class="text-stone-500 mb-14">Ditinjau oleh Konsultan Kemasan,</p>
+            <div class="border-b border-stone-400 w-48 mx-auto mb-1"></div>
+            <p class="font-bold text-stone-900">( Konsultan Desain &amp; Kemasan )</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TOMBOL CETAK / SIMPAN PDF UNTUK KONSULTAN -->
+      <div class="no-print pt-1 pb-6">
+        <button type="button" onclick="printConsultantPdf()" class="w-full py-4 px-6 rounded-2xl text-base font-extrabold text-white bg-amber-700 hover:bg-amber-800 shadow-lg hover:shadow-xl transition flex items-center justify-center gap-3 cursor-pointer">
+          <i class="fa-solid fa-file-pdf text-xl"></i>
+          <span>Cetak / Simpan PDF untuk Konsultan Kemasan</span>
+        </button>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="no-print bg-white border-t border-stone-200 py-4 px-6 text-center text-xs text-stone-500">
+    Kanvas Analisa &amp; Perancangan Kemasan UMKM — Mendukung Produk Wastra, Kalung/Aksesoris, Tas Rajut, Kriya &amp; Pangan.
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT ENGINE                                                       -->
+  <!-- ======================================================================= -->
+  <script>
+    // MAPPING LABEL KATEGORI
+    const CATEGORY_LABELS = {
+      wastra: 'Wastra / Kain Tradisional (Tenun, Batik, Songket, Ecoprint)',
+      aksesoris: 'Aksesoris & Perhiasan Kriya (Kalung Etnik, Gelang, Bros, Manik)',
+      rajutan: 'Tas Rajut / Anyaman / Produk Kulit Kriya',
+      kriya_dekor: 'Kerajinan Dekorasi / Kayu / Keramik / Souvenir',
+      pangan_kering: 'Pangan Kering & Renyah (Keripik, Kue Kering)',
+      pangan_bubuk: 'Bubuk / Biji / Rempah / Kopi',
+      pangan_basah: 'Pangan Basah / Berminyak / Cair / Sambal / Madu',
+      kosmetik: 'Kosmetik / Perawatan Diri Natural (Sabun, Scrub, Oil)'
+    };
+
+    const CHANNEL_LABELS = {
+      galeri_pameran: 'Pameran Kriya / Galeri / Butik / Oleh-oleh',
+      marketplace: 'Marketplace & Kirim Ekspedisi Antarpulau',
+      hampers_gift: 'Hampers / Corporate Gift / Souvenir',
+      ritel_modern: 'Ritel Modern / Minimarket',
+      ekspor: 'Ekspor / Pasar Internasional',
+      warung_lokal: 'Warung / Pasar Lokal'
+    };
+
+    const SEGMENT_LABELS = {
+      ekonomis: 'Ekonomis / Harian',
+      menengah: 'Menengah / Artisan Lokal',
+      premium: 'Premium / Eksklusif / Kolektor'
+    };
+
+    const MOQ_LABELS = {
+      mikro: 'Mikro / Uji Pasar (< 100 pcs)',
+      kecil: 'Kecil (100 – 500 pcs)',
+      menengah_besar: 'Menengah – Besar (> 1.000 pcs)'
+    };
+
+    const VISUAL_LABELS = {
+      ecocraft: 'Eco-Craft / Ramah Lingkungan (Kraft, Blacu, Tali Rami)',
+      elegan_butik: 'Elegan / Butik Minimalis (Rigid Box, Laminasi Doff, Pita)',
+      display_transparan: 'Display-Ready / Transparan (Window Box, Mika/PET)',
+      proteksi_maksimal: 'Proteksi Maksimal / Heavy Duty (Foil, Corrugated)'
+    };
+
+    // 8 KRITERIA MATRIKS SKOR KECOCOKAN 4 PILAR
+    const PILLAR_CRITERIA = [
+      {
+        id: 'p1_func1',
+        pillar: 'Pilar 1: Fungsional',
+        badge: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        label: 'Proteksi ancaman utama: material & struktur kemasan melindungi produk dari kusut, lilitan/goresan, lembap, atau benturan.'
+      },
+      {
+        id: 'p1_func2',
+        pillar: 'Pilar 1: Fungsional',
+        badge: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        label: 'Ukuran fit & ketahanan uji jatuh/tekan: dimensi pas dengan produk dan kokoh saat ditumpuk atau dikirim ekspedisi.'
+      },
+      {
+        id: 'p2_mkt1',
+        pillar: 'Pilar 2: Sesuai Pasar & Regulasi',
+        badge: 'bg-amber-50 text-amber-800 border-amber-200',
+        label: 'Kesesuaian kanal jual & ongkir: kemasan praktis dipajang di galeri/toko serta efisien secara berat volumetrik pengiriman.'
+      },
+      {
+        id: 'p2_mkt2',
+        pillar: 'Pilar 2: Sesuai Pasar & Regulasi',
+        badge: 'bg-amber-50 text-amber-800 border-amber-200',
+        label: 'Kelengkapan informasi/label & sertifikasi: memuat cerita produk/cara rawat (kriya/wastra) atau izin edar & Halal 2026 (pangan).'
+      },
+      {
+        id: 'p3_eco1',
+        pillar: 'Pilar 3: Ekonomis & Operasional',
+        badge: 'bg-teal-50 text-teal-800 border-teal-200',
+        label: 'Kewajaran rasio biaya & MOQ: total HPP kemasan sesuai target margin jual dan jumlah pesan minimal terjangkau arus kas.'
+      },
+      {
+        id: 'p3_eco2',
+        pillar: 'Pilar 3: Ekonomis & Operasional',
+        badge: 'bg-teal-50 text-teal-800 border-teal-200',
+        label: 'Efisiensi proses pengemasan: perakitan boks, pemasangan hang tag/label, dan penyegelan mudah dikerjakan tim workshop.'
+      },
+      {
+        id: 'p4_vis1',
+        pillar: 'Pilar 4: Visual & Keberlanjutan',
+        badge: 'bg-stone-100 text-stone-800 border-stone-300',
+        label: 'Daya tarik 3 detik & diferensiasi: identitas merek, nilai kriya/artisan, dan keunikan produk menonjol dibanding pesaing.'
+      },
+      {
+        id: 'p4_vis2',
+        pillar: 'Pilar 4: Visual & Keberlanjutan',
+        badge: 'bg-stone-100 text-stone-800 border-stone-300',
+        label: 'Efisiensi material & ramah lingkungan: menggunakan bahan seperlunya tanpa plastik berlebih serta mudah digunakan ulang/daur ulang.'
+      }
+    ];
+
+    let pillarScores = {};
+    let isResultUnlocked = false;
+
+    // 1. RENDER 8 KRITERIA MATRIKS 4 PILAR
+    function renderPillarMatrix() {
+      const container = document.getElementById('pillarCriteriaList');
+      container.innerHTML = PILLAR_CRITERIA.map((item, index) => {
+        pillarScores[item.id] = 0;
+        return `
+          <div id="pillarRow_${item.id}" class="p-3.5 rounded-xl border border-stone-200 bg-stone-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
+            <div class="flex-1">
+              <span class="inline-block px-2 py-0.5 text-[10px] font-bold rounded border ${item.badge} mb-1">
+                ${item.pillar}
+              </span>
+              <p class="text-xs text-stone-800 font-medium leading-snug">${index + 1}. ${item.label}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${[1, 2, 3, 4].map(score => `
+                <button type="button"
+                  id="pBtn_${item.id}_${score}"
+                  onclick="setPillarScore('${item.id}', ${score})"
+                  class="w-9 h-9 rounded-lg text-xs font-extrabold border border-stone-300 bg-white text-stone-600 hover:border-emerald-700 transition cursor-pointer">
+                  ${score}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setPillarScore(id, val) {
+      pillarScores[id] = val;
+      const row = document.getElementById(`pillarRow_${id}`);
+      if (row) row.classList.remove('field-error');
+
+      for (let i = 1; i <= 4; i++) {
+        const btn = document.getElementById(`pBtn_${id}_${i}`);
+        if (!btn) continue;
+        if (i === val) {
+          let style = 'bg-emerald-700 text-white border-emerald-700 shadow-sm';
+          if (val === 1) style = 'bg-rose-600 text-white border-rose-600 shadow-sm';
+          if (val === 2) style = 'bg-amber-600 text-white border-amber-600 shadow-sm';
+          if (val === 3) style = 'bg-teal-700 text-white border-teal-700 shadow-sm';
+          if (val === 4) style = 'bg-emerald-800 text-white border-emerald-800 shadow-sm';
+          btn.className = `w-9 h-9 rounded-lg text-xs font-extrabold border transition cursor-pointer ${style}`;
+        } else {
+          btn.className = 'w-9 h-9 rounded-lg text-xs font-extrabold border border-stone-300 bg-white text-stone-600 hover:border-emerald-700 transition cursor-pointer';
+        }
+      }
+
+      const filled = Object.values(pillarScores).filter(v => v > 0).length;
+      document.getElementById('matrixFilledCounter').textContent = `Terisi: ${filled} / 8 kriteria`;
+      onInputChanged();
+    }
+
+    // 2. HITUNG KALKULATOR BIAYA & PROGRES KELENGKAPAN REAL-TIME
+    function recalculateCostTable() {
+      let subtotal = 0;
+      for (let i = 1; i <= 5; i++) {
+        const p = parseFloat(document.getElementById(`costPrice${i}`).value) || 0;
+        const q = parseFloat(document.getElementById(`costQty${i}`).value) || 0;
+        const unit = (p > 0 && q > 0) ? (p / q) : 0;
+        subtotal += unit;
+        document.getElementById(`costUnit${i}`).textContent = formatRupiah(unit);
+      }
+      const reject = subtotal * 0.05;
+      const total = subtotal + reject;
+      const het = parseFloat(document.getElementById('sellingPrice').value) || 0;
+      const ratio = het > 0 ? (total / het) * 100 : 0;
+
+      document.getElementById('costSubtotalCell').textContent = formatRupiah(subtotal);
+      document.getElementById('costRejectCell').textContent = formatRupiah(reject);
+      document.getElementById('costTotalCell').textContent = formatRupiah(total);
+      document.getElementById('costRatioCell').textContent = `${ratio.toFixed(1).replace('.', ',')}%`;
+
+      return { subtotal, reject, total, ratio };
+    }
+
+    function updateCompletionProgress() {
+      // Total 20 item wajib: 6 identitas + 3 blok1 + 3 blok2 + 1 blok3 (primer/label > 0) + 8 skor matriks = 21 item
+      let completed = 0;
+      const totalRequired = 21;
+
+      if (document.getElementById('brandName').value.trim()) completed++;
+      if (document.getElementById('productName').value.trim()) completed++;
+      if (document.getElementById('productCategory').value) completed++;
+      if (document.getElementById('productDimension').value.trim()) completed++;
+      if ((parseFloat(document.getElementById('sellingPrice').value) || 0) > 0) completed++;
+      if ((parseInt(document.getElementById('monthlyCapacity').value) || 0) > 0) completed++;
+
+      if (document.querySelectorAll('input[name="threat"]:checked').length > 0) completed++;
+      if (document.getElementById('salesChannel').value) completed++;
+      if (document.getElementById('priceSegment').value) completed++;
+
+      if (document.querySelectorAll('input[name="workshopTool"]:checked').length > 0) completed++;
+      if (document.getElementById('targetMoq').value) completed++;
+      if (document.getElementById('visualTheme').value) completed++;
+
+      const p1 = parseFloat(document.getElementById('costPrice1').value) || 0;
+      const p3 = parseFloat(document.getElementById('costPrice3').value) || 0;
+      if (p1 > 0 || p3 > 0) completed++;
+
+      const scoredCount = Object.values(pillarScores).filter(v => v > 0).length;
+      completed += scoredCount;
+
+      const pct = Math.round((completed / totalRequired) * 100);
+      document.getElementById('progressPercentText').textContent = `${pct}%`;
+      document.getElementById('progressBarFill').style.width = `${pct}%`;
+    }
+
+    function onInputChanged() {
+      // Hapus highlight merah jika pengguna sudah mengisi
+      document.querySelectorAll('.field-error').forEach(el => {
+        if (el.tagName === 'INPUT' || el.tagName === 'SELECT') {
+          if (el.value && el.value.trim() !== '') el.classList.remove('field-error');
+        }
+      });
+      if (document.querySelectorAll('input[name="threat"]:checked').length > 0) {
+        document.getElementById('group_threats').classList.remove('field-error');
+      }
+      if (document.querySelectorAll('input[name="workshopTool"]:checked').length > 0) {
+        document.getElementById('group_tools').classList.remove('field-error');
+      }
+
+      updateCompletionProgress();
+
+      // Kunci kembali hasil jika sudah terbuka dan pengguna mengedit form
+      if (isResultUnlocked) {
+        isResultUnlocked = false;
+        document.getElementById('consultantReportSection').style.display = 'none';
+        const lockBox = document.getElementById('lockedPanelBox');
+        lockBox.style.display = 'block';
+        lockBox.className = 'no-print bg-amber-50/70 rounded-2xl border-2 border-dashed border-amber-400 p-8 sm:p-10 text-center shadow-sm';
+        document.getElementById('lockedPanelIcon').className = 'fa-solid fa-arrows-rotate text-amber-700';
+        document.getElementById('lockedPanelTitle').textContent = 'Isian Formulir Telah Diperbarui — Kesimpulan Dikunci Sementara';
+        document.getElementById('lockedPanelDesc').innerHTML =
+          'Anda baru saja mengubah data isian. Tekan kembali tombol <strong>"Analisis &amp; Tampilkan Kesimpulan Kemasan"</strong> untuk memperbarui rekomendasi kemasan, label, dan visual blueprint SVG.';
+      }
+    }
+
+    function formatRupiah(num) {
+      if (isNaN(num) || num === null) return 'Rp 0';
+      return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastBox');
+      const icon = document.getElementById('toastIcon');
+      const text = document.getElementById('toastText');
+      text.textContent = msg;
+
+      if (type === 'error') icon.className = 'fa-solid fa-circle-xmark text-rose-400 text-lg mt-0.5';
+      else if (type === 'warning') icon.className = 'fa-solid fa-triangle-exclamation text-amber-400 text-lg mt-0.5';
+      else if (type === 'success') icon.className = 'fa-solid fa-circle-check text-emerald-400 text-lg mt-0.5';
+      else icon.className = 'fa-solid fa-circle-info text-amber-300 text-lg mt-0.5';
+
+      box.classList.remove('translate-y-28', 'opacity-0');
+      setTimeout(() => {
+        box.classList.add('translate-y-28', 'opacity-0');
+      }, 4000);
+    }
+
+    // 3. VALIDASI & EKSEKUSI ANALISIS SAAT TOMBOL UTAMA DIKLIK
+    function executeCanvasAnalysis() {
+      document.querySelectorAll('.field-error').forEach(el => el.classList.remove('field-error'));
+      const alertBox = document.getElementById('validationAlertBox');
+      const errItemsList = document.getElementById('validationErrorItems');
+      alertBox.classList.add('hidden');
+      errItemsList.innerHTML = '';
+
+      const errors = [];
+      let firstInvalidElement = null;
+
+      function flagInvalid(elId, msg) {
+        errors.push(msg);
+        const el = document.getElementById(elId);
+        if (el) {
+          el.classList.add('field-error');
+          if (!firstInvalidElement) firstInvalidElement = el;
+        }
+      }
+
+      // Ambil nilai seluruh field
+      const brandName = document.getElementById('brandName').value.trim();
+      const productName = document.getElementById('productName').value.trim();
+      const productCategory = document.getElementById('productCategory').value;
+      const productDimension = document.getElementById('productDimension').value.trim();
+      const sellingPrice = parseFloat(document.getElementById('sellingPrice').value) || 0;
+      const monthlyCapacity = parseInt(document.getElementById('monthlyCapacity').value) || 0;
+
+      const threats = Array.from(document.querySelectorAll('input[name="threat"]:checked')).map(c => c.value);
+      const salesChannel = document.getElementById('salesChannel').value;
+      const priceSegment = document.getElementById('priceSegment').value;
+
+      const workshopTools = Array.from(document.querySelectorAll('input[name="workshopTool"]:checked')).map(c => c.value);
+      const targetMoq = document.getElementById('targetMoq').value;
+      const visualTheme = document.getElementById('visualTheme').value;
+
+      const costPrice1 = parseFloat(document.getElementById('costPrice1').value) || 0;
+      const costPrice3 = parseFloat(document.getElementById('costPrice3').value) || 0;
+
+      // Validasi Identitas
+      if (!brandName) flagInvalid('brandName', 'Identitas Produk: Nama Usaha / Merek wajib diisi.');
+      if (!productName) flagInvalid('productName', 'Identitas Produk: Nama Produk & Varian wajib diisi.');
+      if (!productCategory) flagInvalid('productCategory', 'Identitas Produk: Pilih Kategori Utama Produk.');
+      if (!productDimension) flagInvalid('productDimension', 'Identitas Produk: Dimensi Fisik / Berat Bersih wajib diisi.');
+      if (sellingPrice <= 0) flagInvalid('sellingPrice', 'Identitas Produk: Harga Jual Konsumen / HET (Rp) wajib diisi.');
+      if (monthlyCapacity <= 0) flagInvalid('monthlyCapacity', 'Identitas Produk: Target Kapasitas Produksi per bulan wajib diisi.');
+
+      // Validasi Blok 1
+      if (threats.length === 0) flagInvalid('group_threats', 'Blok 1: Pilih minimal 1 Karakter & Ancaman Utama Produk.');
+      if (!salesChannel) flagInvalid('salesChannel', 'Blok 1: Pilih Kanal Penjualan Utama.');
+      if (!priceSegment) flagInvalid('priceSegment', 'Blok 1: Pilih Segmen & Positioning Harga.');
+
+      // Validasi Blok 2
+      if (workshopTools.length === 0) flagInvalid('group_tools', 'Blok 2: Pilih minimal 1 Ketersediaan Alat Kemas di Workshop.');
+      if (!targetMoq) flagInvalid('targetMoq', 'Blok 2: Pilih Target MOQ Kemasan.');
+      if (!visualTheme) flagInvalid('visualTheme', 'Blok 2: Pilih Nuansa Visual & Keberlanjutan.');
+
+      // Validasi Blok 3 (Minimal Primer atau Label > 0)
+      if (costPrice1 <= 0 && costPrice3 <= 0) {
+        flagInvalid('costPrice1', 'Blok 3: Isi minimal harga Kemasan Primer atau Label/Hang Tag (> Rp 0).');
+        const lblInput = document.getElementById('costPrice3');
+        if (lblInput) lblInput.classList.add('field-error');
+      }
+
+      // Validasi Blok 4 (Seluruh 8 skor matriks wajib diisi)
+      const unratedCriteria = PILLAR_CRITERIA.filter(c => !pillarScores[c.id] || pillarScores[c.id] === 0);
+      if (unratedCriteria.length > 0) {
+        unratedCriteria.forEach(u => {
+          const row = document.getElementById(`pillarRow_${u.id}`);
+          if (row) {
+            row.classList.add('field-error');
+            if (!firstInvalidElement) firstInvalidElement = row;
+          }
+        });
+        errors.push(`Blok 4: Masih ada ${unratedCriteria.length} kriteria Matriks Skor 4 Pilar yang belum diberi nilai (1–4).`);
+      }
+
+      if (errors.length > 0) {
+        errItemsList.innerHTML = errors.map(err => `<li>${err}</li>`).join('');
+        alertBox.classList.remove('hidden');
+        showToast(`Lengkapi ${errors.length} bagian wajib yang disorot merah sebelum analisis.`, 'error');
+        if (firstInvalidElement) {
+          firstInvalidElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return;
+      }
+
+      // LOLOS VALIDASI -> BANGUN LAPORAN KONSULTAN & TAMPILKAN
+      const costSummary = recalculateCostTable();
+      const totalScore = Object.values(pillarScores).reduce((sum, val) => sum + val, 0);
+
+      generateConsultantReport({
+        brandName,
+        productName,
+        productCategory,
+        productDimension,
+        sellingPrice,
+        monthlyCapacity,
+        threats,
+        salesChannel,
+        priceSegment,
+        workshopTools,
+        targetMoq,
+        visualTheme,
+        costSummary,
+        totalScore,
+        userNotes: document.getElementById('consultantNotesInput').value.trim()
+      });
+
+      isResultUnlocked = true;
+      document.getElementById('lockedPanelBox').style.display = 'none';
+      const reportEl = document.getElementById('consultantReportSection');
+      reportEl.style.display = 'block';
+      reportEl.classList.add('animate-reveal');
+
+      showToast('Analisis berhasil! Laporan rekomendasi kemasan, label & visual blueprint telah ditampilkan.', 'success');
+      reportEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // 4. MESIN KESIMPULAN CERDAS (WASTRA, AKSESORIS/KALUNG, TAS RAJUT, KRIYA, PANGAN & KOSMETIK)
+    function generateConsultantReport(data) {
+      const {
+        brandName, productName, productCategory, productDimension, sellingPrice, monthlyCapacity,
+        threats, salesChannel, priceSegment, workshopTools, targetMoq, visualTheme,
+        costSummary, totalScore, userNotes
+      } = data;
+
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('id-ID', {
+        day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+
+      let pkgHtml = '';
+      let labelHtml = '';
+      let strategyHtml = '';
+      let svgMode = 'wastra_box';
+
+      // LOGIKA SPESIFIK BERDASARKAN KATEGORI PRODUK
+      if (productCategory === 'wastra') {
+        svgMode = 'wastra_box';
+        const boxChoice = (priceSegment === 'premium' || visualTheme === 'elegan_butik')
+          ? 'Rigid Box / Folding Box Karton Ivory 350 gsm (Laminasi Doff) + Sabuk Kertas (Belly Band) bermotif senada'
+          : 'Kantong Kain Blacu Serut (Drawstring Pouch) atau Tuck-End Kraft Box 310 gsm + Belly Band';
+
+        pkgHtml = `
+          <p><strong>1. Kemasan Primer (Pelindung Serat Kain):</strong> Bungkus lembaran wastra yang digulung rapi (<em>rolling method</em>, hindari lipatan tajam berulang) menggunakan <strong>Kertas Tisu Bebas Asam (Acid-Free Tissue Paper)</strong>. <span class="text-amber-900 font-semibold">Hindari menyimpan wastra di dalam plastik kedap udara jangka panjang</span> karena serat alam (katun/sutera) dan pewarna alam membutuhkan sirkulasi udara agar tidak lembap atau berjamur.</p>
+          <p><strong>2. Kemasan Sekunder (Wadah Utama &amp; Branding):</strong> <strong>${boxChoice}</strong>. Tambahkan <strong>Silica Gel sachet non-kontak langsung</strong> (diselipkan di sudut boks di luar lapisan kertas tisu).</p>
+          <p><strong>3. Kemasan Tersier (Pengiriman):</strong> Corrugated Mailer Box E-Flute/B-Flute dengan lapisan luar plastik pelindung hujan sementara selama proses ekspedisi.</p>
+        `;
+
+        labelHtml = `
+          <p><strong>• Label Utama — Hang Tag (Label Gantung):</strong> Gunakan <strong>Hang Tag kertas Kraft 310 gsm atau Art Carton 350 gsm Laminasi Doff</strong> ukuran ± 5 × 9 cm. Ikatkan menggunakan <strong>tali rami</strong> atau <strong>peniti bohlam (bulb pin / gourd safety pin)</strong> pada tepi rumbai/jahitan pinggir agar <strong>tidak merusak atau menarik benang tenun/batik</strong> dan mudah dilepas pembeli.</p>
+          <p><strong>• Label Permanen Dalam — Woven Label (Damask):</strong> Label tenun halus dijahit di sudut bagian dalam kain sebagai identitas merek dan bukti keaslian jangka panjang.</p>
+          <p><strong>• Label Pendamping Wajib Kriya:</strong></p>
+          <ul class="list-disc list-inside space-y-1 pl-1">
+            <li><strong>Story Card / Kartu Filosofi Motif &amp; Sertifikat Pengrajin:</strong> Menjelaskan makna motif, teknik pembuatan (alat tenun bukan mesin / tulis / ecoprint), jenis pewarna alam, serta nama daerah/penenun untuk menaikkan nilai jual.</li>
+            <li><strong>Care Instruction Card (Kartu Panduan Perawatan):</strong> Instruksi mencuci (mis. gunakan lerak/sampo lembut, jangan diperas keras, jemur di tempat teduh tanpa sinar matahari langsung).</li>
+            <li><strong>Stiker Segel Kertas Tisu:</strong> Stiker bulat berlogo merek untuk merekatkan lipatan kertas tisu pembungkus dalam.</li>
+          </ul>
+        `;
+
+      } else if (productCategory === 'aksesoris') {
+        svgMode = 'necklace_card';
+        const outerBox = (priceSegment === 'premium' || visualTheme === 'elegan_butik')
+          ? 'Drawer Box (Boks Laci Geser) Ivory/Kraft 350 gsm atau Pouch Beludru (Velvet) Serut'
+          : 'Pillow Box (Boks Bantal) Kraft 310 gsm / Art Carton Laminasi Doff (hemat ruang & ongkir)';
+
+        pkgHtml = `
+          <p><strong>1. Pelindung Dalam Anti-Kusut (Primer):</strong> <strong>Kartu Penyangga Berlubang (Die-Cut Necklace Display Card)</strong> berbahan <strong>Kraft 310–350 gsm atau Art Carton 350 gsm</strong> dengan dua celah sayatan di bahu kartu dan lubang pengait belakang agar rantai/tali kalung terkunci rapi (<strong>anti-tangle</strong>) dan liontin tidak saling tergores.</p>
+          <p><strong>2. Kemasan Utama (Sekunder):</strong> <strong>${outerBox}</strong>. Selipkan <strong>strip kertas Anti-Tarnish</strong> atau silica gel mini di dalam boks untuk mencegah oksidasi/kusam pada komponen logam kuningan, tembaga, atau perak.</p>
+          <p><strong>3. Kemasan Tersier (Distribusi):</strong> Bubble mailer berlapis atau Corrugated Mailer Box kecil untuk pengiriman marketplace agar boks bantal/laci tidak penyok tertindih paket lain.</p>
+        `;
+
+        labelHtml = `
+          <p><strong>• Label Utama — Die-Cut Display Card + Mini Hang Tag:</strong> Kartu penyangga kalung sekaligus berfungsi sebagai media branding utama (logo merek di bagian atas, material manik/logam di bagian bawah). Tambahkan <strong>Mini Hang Tag</strong> (3 × 5 cm) bertali katun/rami tipis yang dikaitkan ke pengait (<em>clasp</em>) kalung untuk mencantumkan kode SKU &amp; harga.</p>
+          <p><strong>• Label Pendamping:</strong></p>
+          <ul class="list-disc list-inside space-y-1 pl-1">
+            <li><strong>Story Card Mini (Kartu Cerita Material Etnik):</strong> Menceritakan asal manik, tenun perca, atau teknik kerajinan tangan pengrajin lokal.</li>
+            <li><strong>Care Card Perhiasan:</strong> Anjuran menghindari kontak langsung parfum/air laut serta menyimpannya kembali di dalam pouch/boks setelah dipakai.</li>
+            <li><strong>Stiker Segel Penutup Boks:</strong> Stiker segel transparan atau foil pada ujung tutup Pillow Box / Drawer Box.</li>
+          </ul>
+        `;
+
+      } else if (productCategory === 'rajutan') {
+        svgMode = 'bag_dustbag';
+        const outerModel = (visualTheme === 'display_transparan')
+          ? 'Kraft Window Box (Boks dengan jendela mika PET bening agar tekstur rajutan terlihat)'
+          : 'Gable Box (Boks Jinjing Kraft/Ivory 350 gsm) atau Rigid Box + Dust Bag';
+
+        pkgHtml = `
+          <p><strong>1. Pengisi Bentuk Dalam (Primer):</strong> Wajib memasukkan <strong>Kertas Pengisi Bentuk (Stuffing Paper bebas tinta / kertas koran putih bersih)</strong> ke dalam rongga tas rajut/anyaman agar struktur tas tetap tegak, tidak terlipat patah, dan tidak penyok saat pengiriman.</p>
+          <p><strong>2. Pelindung Debu &amp; Kemasan Utama (Sekunder):</strong> Masukkan tas ke dalam <strong>Dust Bag Kain Blacu atau Spunbond Tebal (75–100 gsm) bertali serut</strong> untuk melindungi serat benang dari debu dan gesekan, lalu kemas dalam <strong>${outerModel}</strong> disertai <strong>Silica Gel</strong>.</p>
+          <p><strong>3. Kemasan Tersier:</strong> Master Carton Corrugated B-Flute dengan tanda peringatan <em>"Jangan Ditindih Beban Berat"</em>.</p>
+        `;
+
+        labelHtml = `
+          <p><strong>• Label Utama — Hang Tag Tebal (Kraft / Art Carton 350 gsm):</strong> Digantung pada ring besi tas (D-ring) atau tali pegangan menggunakan <strong>tali rami</strong> atau <strong>pita grosgrain</strong> (hindari peniti tajam yang dapat tersangkut serat rajutan).</p>
+          <p><strong>• Label Permanen — Label Kulit Sintetis / Woven Label:</strong> Dijahit pada saku bagian dalam tas sebagai tanda merek yang berkelas.</p>
+          <p><strong>• Label Pendamping:</strong></p>
+          <ul class="list-disc list-inside space-y-1 pl-1">
+            <li><strong>Craftsmanship &amp; Story Card:</strong> Informasi jenis benang/serat alam (katun, nilon, pandan, eceng gondok), lama pengerjaan tangan, dan profil pengrajin.</li>
+            <li><strong>Care Instruction Tag:</strong> Cara membersihkan noda pada rajutan/anyaman dan cara penyimpanan agar bentuk tas awet.</li>
+          </ul>
+        `;
+
+      } else if (productCategory === 'kriya_dekor') {
+        svgMode = 'kriya_mailer';
+        pkgHtml = `
+          <p><strong>1. Pelindung Benturan Dalam (Primer):</strong> Bungkus produk kerajinan kayu/keramik/souvenir menggunakan <strong>Paper Honeycomb Wrap (kertas pelindung sarang lebah)</strong> 2–3 lilitan atau busa pelindung sudut, ditambah <strong>partisi karton pengunci (die-cut insert)</strong> agar produk tidak bergeser di dalam boks.</p>
+          <p><strong>2. Kemasan Utama (Sekunder):</strong> <strong>Corrugated Mailer Box E-Flute</strong> (kardus gelombang halus yang kokoh namun rapi dicetak) atau Rigid Box dengan busa eva/karton pengunci.</p>
+          <p><strong>3. Kemasan Tersier:</strong> Master Carton Double Wall + stiker peringatan <em>Fragile / Barang Mudah Pecah</em> untuk pengiriman antarpulau.</p>
+        `;
+
+        labelHtml = `
+          <p><strong>• Label Utama — Hang Tag &amp; Stiker Segel Boks:</strong> Ikatkan <strong>Hang Tag Kraft 310 gsm</strong> dengan tali rami pada leher/bagian produk (jika memungkinkan), serta tempelkan <strong>Stiker Label Utama / Belly Band</strong> melingkari badan Mailer Box.</p>
+          <p><strong>• Label Pendamping:</strong></p>
+          <ul class="list-disc list-inside space-y-1 pl-1">
+            <li><strong>Story Card &amp; Keaslian Bahan:</strong> Jenis kayu/tanah liat/serat alam yang digunakan, finishing ramah lingkungan (food-grade beeswax jika alat makan kayu), dan asal daerah kriya.</li>
+            <li><strong>Panduan Perawatan:</strong> Cara pembersihan dan penyimpanan agar tidak lembap/retak.</li>
+          </ul>
+        `;
+
+      } else {
+        // Pangan Kering, Bubuk, Basah, atau Kosmetik
+        svgMode = (productCategory === 'pangan_basah' || productCategory === 'kosmetik') ? 'bottle_pangan' : 'pouch_pangan';
+        const isLiquid = (productCategory === 'pangan_basah' || productCategory === 'kosmetik');
+
+        pkgHtml = isLiquid
+          ? `
+            <p><strong>1. Kemasan Primer (Kontak Langsung):</strong> <strong>Botol / Jar Kaca Food Grade atau Plastik PET/PP Tebal</strong> yang kedap cairan dan tahan minyak/keasaman.</p>
+            <p><strong>2. Kemasan Sekunder &amp; Fitur Segel:</strong> Dilengkapi <strong>Aluminium Induction Seal (inner seal)</strong> di mulut botol, <strong>Shrink Band</strong> pada tutup luar, serta opsional dus satuan Ivory 310 gsm untuk segmen oleh-oleh/ritel.</p>
+            <p><strong>3. Kemasan Tersier:</strong> Corrugated Box dengan sekat partisi karton dan bubble wrap individual.</p>
+          `
+          : `
+            <p><strong>1. Kemasan Primer (Barrier Tinggi):</strong> <strong>Standing Pouch / Flat Bottom Struktur 3 Lapis (PET / VMPET Metalized atau Aluminium Foil / LLDPE ketebalan 100–130 mikron)</strong> untuk menahan uap air, oksigen, dan sinar UV.</p>
+            <p><strong>2. Fitur Pelindung &amp; Kemasan Sekunder:</strong> Wajib <strong>Zip-Lock (tutup ulang)</strong>, <strong>Tear Notch</strong>, <strong>One-Way Degassing Valve</strong> (khusus kopi bubuk/biji), serta <strong>Silica Gel / Oxygen Absorber Food Grade</strong>.</p>
+            <p><strong>3. Kemasan Tersier:</strong> Master Carton Corrugated B-Flute dengan ruang udara pelindung (headspace ±20%) agar produk kering tidak remuk.</p>
+          `;
+
+        labelHtml = `
+          <p><strong>• Label Utama — Stiker Vinyl Anti-Air &amp; Anti-Minyak (atau Cetak Langsung pada Pouch/Dus):</strong> Ukuran teks informasi wajib minimal <strong>6 pt</strong> dengan kontras tinggi.</p>
+          <p><strong>• Checklist 9 Elemen Label Wajib Pangan Olahan &amp; Regulasi 2026:</strong></p>
+          <ul class="list-disc list-inside space-y-1 pl-1">
+            <li>Nama produk &amp; jenis pangan + Berat/Isi bersih (gram/ml).</li>
+            <li>Daftar komposisi bahan (diurutkan dari komposisi terbanyak) &amp; informasi alergen.</li>
+            <li><strong>Logo &amp; Nomor Sertifikat Halal</strong> (Wajib berlaku penuh bagi produk makanan-minuman UMK mulai Oktober 2026).</li>
+            <li>Nomor Izin Edar (<strong>SPP-IRT / BPOM MD</strong>), Nama &amp; Alamat lengkap produsen.</li>
+            <li>Kode produksi/batch, keterangan <em>"Baik digunakan sebelum"</em> hasil uji simpan, dan petunjuk penyimpanan.</li>
+          </ul>
+        `;
+      }
+
+      // STRATEGI PRODUKSI & MOQ
+      if (targetMoq === 'mikro') {
+        strategyHtml = `
+          <p><strong>1. Strategi Kemasan Polos Stok + Cetak Digital Label/Hang Tag:</strong> Karena target MOQ Anda <strong>&lt; 100 pcs</strong>, hindari mencetak custom langsung pada boks atau pouch (biaya plat/pisau pon mahal). Belilah <strong>boks polos (Kraft/Ivory), kantong blacu polos, atau pouch polos siap pakai</strong> (MOQ 25–100 pcs), lalu bangun identitas merek melalui cetak digital <strong>Hang Tag, Belly Band, Story Card, dan Stiker Segel</strong> (MOQ mulai 50–100 pcs).</p>
+          <p><strong>2. Kesesuaian Alat Workshop:</strong> Sangat cocok dikerjakan menggunakan alat manual/sederhana (pelubang kertas, tali rami, stempel logo, atau impulse sealer) dengan biaya investasi awal minimal.</p>
+          <p><strong>3. Siklus 3 Tahap Uji Prototipe:</strong> Buat <em>White Dummy</em> dari kertas karton bekas untuk menguji ukuran pas produk → cetak 3–5 sampel digital Hang Tag/stiker untuk uji foto produk → lakukan uji jatuh &amp; guncang pengiriman sebelum memesan stok batch pertama.</p>
+        `;
+      } else if (targetMoq === 'kecil') {
+        strategyHtml = `
+          <p><strong>1. Strategi Hybrid (Sablon / Digital Print MOQ Kecil):</strong> Untuk skala <strong>100 – 500 pcs</strong>, Anda dapat memesan cetak sablon 1–2 warna pada kantong blacu/boks kraft atau cetak digital full-color pada dus lipat &amp; Hang Tag laminasi doff.</p>
+          <p><strong>2. Efisiensi Ukuran Modular:</strong> Gunakan 1–2 ukuran boks/pouch standar untuk beberapa varian motif/rasa, dan bedakan detail varian pada Hang Tag atau stiker varian.</p>
+          <p><strong>3. Validasi Pra-Cetak:</strong> Minta <em>dummy</em> cetak fisik dari percetakan untuk mengecek ketajaman warna dan kekuatan lipatan sebelum mencetak seluruh 500 pcs.</p>
+        `;
+      } else {
+        strategyHtml = `
+          <p><strong>1. Strategi Produksi Massal (Cetak Offset / Rotogravure):</strong> Untuk volume <strong>&gt; 1.000 pcs</strong>, gunakan cetak Offset (untuk dus karton &amp; Hang Tag/Story Card) atau Rotogravure (untuk pouch barrier) guna menurunkan HPP kemasan per unit secara signifikan.</p>
+          <p><strong>2. Standardisasi Dieline &amp; Kontrol Kualitas:</strong> Kunci ukuran pisau pon (<em>dieline</em>) bersama konsultan kemasan, dan terapkan QC penyegelan/perakitan di workshop agar tingkat reject tetap di bawah 5%.</p>
+        `;
+      }
+
+      // EVALUASI BIAYA & SKOR KECOCOKAN
+      const ratio = costSummary.ratio;
+      const isCraft = ['wastra', 'aksesoris', 'rajutan', 'kriya_dekor'].includes(productCategory);
+      const benchmarkText = isCraft ? '5% – 12% (atau hingga 15% untuk edisi hampers/premium)' : '8% – 15%';
+
+      let costStatusBadge = '';
+      if (ratio <= 15) {
+        costStatusBadge = `<span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold text-xs">Rasio Sehat (${ratio.toFixed(1).replace('.', ',')}% dari HET)</span> — Berada dalam batas aman benchmark (${benchmarkText}), menjaga margin keuntungan tetap sehat.`;
+      } else {
+        costStatusBadge = `<span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-xs">Rasio Tinggi (${ratio.toFixed(1).replace('.', ',')}% dari HET)</span> — Melebihi benchmark umum (${benchmarkText}). Konsultasikan penyederhanaan lapisan kemasan sekunder atau penyesuaian harga jual produk.`;
+      }
+
+      let statusLabel = '';
+      let statusClass = '';
+      let scoreSummaryMsg = '';
+      if (totalScore >= 26) {
+        statusLabel = `SANGAT COCOK (${totalScore}/32)`;
+        statusClass = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold uppercase tracking-wide bg-emerald-600 text-white';
+        scoreSummaryMsg = `Total skor <strong>${totalScore} / 32 (Sangat Cocok)</strong>. Konsep kemasan seimbang di aspek perlindungan, pasar, biaya, dan estetika.`;
+      } else if (totalScore >= 18) {
+        statusLabel = `COCOK DENGAN CATATAN (${totalScore}/32)`;
+        statusClass = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold uppercase tracking-wide bg-amber-600 text-white';
+        scoreSummaryMsg = `Total skor <strong>${totalScore} / 32 (Cocok dengan Catatan)</strong>. Perbaiki kriteria yang masih bernilai rendah (1–2) sebelum cetak massal.`;
+      } else {
+        statusLabel = `PERLU REVISI (${totalScore}/32)`;
+        statusClass = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold uppercase tracking-wide bg-rose-600 text-white';
+        scoreSummaryMsg = `Total skor <strong>${totalScore} / 32 (Tidak Cocok)</strong>. Masih terdapat risiko tinggi pada proteksi produk, kelengkapan label, atau biaya.`;
+      }
+
+      const lowCriteria = PILLAR_CRITERIA.filter(c => pillarScores[c.id] <= 2);
+      const improvementListHtml = lowCriteria.length > 0
+        ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950">
+            <strong>Prioritas Perbaikan Bersama Konsultan (Skor 1–2):</strong>
+            <ul class="list-disc list-inside mt-1 space-y-1">
+              ${lowCriteria.map(item => `<li>${item.label} <em>(Skor Anda: ${pillarScores[item.id]}/4)</em></li>`).join('')}
+            </ul>
+          </div>`
+        : `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-medium">
+            ✅ Seluruh 8 kriteria pada Matriks 4 Pilar sudah dinilai baik (skor 3 atau 4).
+          </div>`;
+
+      // INJEKSI KE DOM LAPORAN
+      document.getElementById('repBrand').textContent = brandName;
+      document.getElementById('repProduct').textContent = productName;
+      document.getElementById('repDim').textContent = productDimension;
+      document.getElementById('repDate').textContent = dateStr;
+      document.getElementById('repStatusBadge').textContent = statusLabel;
+      document.getElementById('repStatusBadge').className = statusClass;
+
+      document.getElementById('repQuickCat').textContent = CATEGORY_LABELS[productCategory].split('(')[0].trim();
+      document.getElementById('repQuickScore').textContent = `${totalScore} / 32`;
+      document.getElementById('repQuickCost').textContent = `${formatRupiah(costSummary.total)} / unit`;
+      document.getElementById('repQuickRatio').textContent = `${ratio.toFixed(1).replace('.', ',')}%`;
+
+      // Ringkasan Data Isian Input (untuk PDF Konsultan)
+      document.getElementById('repInputSummaryGrid').innerHTML = `
+        <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+          <div class="text-[10px] font-bold uppercase text-stone-500">Kategori &amp; Dimensi</div>
+          <div class="font-bold text-stone-900 mt-0.5">${CATEGORY_LABELS[productCategory]}</div>
+          <div class="text-stone-600 mt-0.5">Ukuran/Berat: <strong>${productDimension}</strong></div>
+        </div>
+        <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+          <div class="text-[10px] font-bold uppercase text-stone-500">Target Bisnis &amp; Kanal Jual</div>
+          <div class="font-bold text-stone-900 mt-0.5">${CHANNEL_LABELS[salesChannel]}</div>
+          <div class="text-stone-600 mt-0.5">HET: <strong>${formatRupiah(sellingPrice)}</strong> · Kapasitas: <strong>${monthlyCapacity} unit/bln</strong></div>
+        </div>
+        <div class="p-3 rounded-xl bg-stone-50 border border-stone-200">
+          <div class="text-[10px] font-bold uppercase text-stone-500">Segmen, MOQ &amp; Tema Visual</div>
+          <div class="font-bold text-stone-900 mt-0.5">${SEGMENT_LABELS[priceSegment]} · ${MOQ_LABELS[targetMoq]}</div>
+          <div class="text-stone-600 mt-0.5">Nuansa: <strong>${VISUAL_LABELS[visualTheme]}</strong></div>
+        </div>
+      `;
+
+      document.getElementById('repPackagingSpec').innerHTML = pkgHtml;
+      document.getElementById('repLabelingSpec').innerHTML = labelHtml;
+      document.getElementById('repProductionStrategy').innerHTML = strategyHtml;
+
+      document.getElementById('repFeasibilityEval').innerHTML = `
+        <div class="p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-1">
+          <div class="flex justify-between text-xs">
+            <span>Subtotal Bahan Kemasan:</span>
+            <strong class="font-mono">${formatRupiah(costSummary.subtotal)}</strong>
+          </div>
+          <div class="flex justify-between text-xs">
+            <span>Total HPP Kemasan (+5% Reject):</span>
+            <strong class="font-mono text-emerald-900">${formatRupiah(costSummary.total)} / unit</strong>
+          </div>
+          <div class="pt-1.5 border-t border-stone-200 text-xs">
+            ${costStatusBadge}
+          </div>
+        </div>
+        <p class="text-xs">${scoreSummaryMsg}</p>
+        ${improvementListHtml}
+      `;
+
+      document.getElementById('repUserNotesBox').textContent = userNotes
+        ? `Catatan Pelaku UMKM: "${userNotes}"`
+        : 'Catatan Pelaku UMKM: Tidak ada catatan tambahan.';
+      document.getElementById('signBrandOwner').textContent = `( ${brandName} )`;
+
+      // Render Blueprint SVG Dinamis
+      renderDynamicBlueprintSVG({
+        svgMode,
+        brandName,
+        productName,
+        productDimension
+      });
+    }
+
+    // 5. GENERATOR VISUAL BLUEPRINT SVG DINAMIS
+    function renderDynamicBlueprintSVG({ svgMode, brandName, productName, productDimension }) {
+      const layer = document.getElementById('svgCanvasLayer');
+      const badge = document.getElementById('svgBadgeLabel');
+      const caption = document.getElementById('svgCaptionText');
+
+      const sBrand = brandName.length > 18 ? brandName.substring(0, 17) + '…' : brandName;
+      const sProd = productName.length > 22 ? productName.substring(0, 21) + '…' : productName;
+      const sDim = productDimension.length > 20 ? productDimension.substring(0, 19) + '…' : productDimension;
+
+      let markup = '';
+
+      if (svgMode === 'wastra_box') {
+        badge.textContent = 'Wastra Box + Hang Tag';
+        caption.textContent = 'Skema Folding/Rigid Box + Belly Band + Hang Tag Tali Rami & Kertas Tisu Bebas Asam.';
+        markup = `
+          <text x="150" y="24" text-anchor="middle" font-size="9" font-weight="800" fill="#44403c">KEMASAN UTAMA + BELLY BAND</text>
+          <text x="365" y="24" text-anchor="middle" font-size="9" font-weight="800" fill="#44403c">HANG TAG &amp; STORY CARD</text>
+
+          <!-- Boks Utama Wastra -->
+          <rect x="44" y="64" width="212" height="196" rx="6" fill="url(#kraftGrad)" stroke="#57534e" stroke-width="2.2"/>
+          <!-- Lipatan Kertas Tisu Bebas Asam di dalam -->
+          <rect x="56" y="76" width="188" height="172" rx="4" fill="#fafaf9" stroke="#a8a29e" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <text x="150" y="96" text-anchor="middle" font-size="7.5" font-weight="700" fill="#78716c">Lapisan Dalam: Acid-Free Tissue Paper</text>
+
+          <!-- Belly Band (Sabuk Kertas Bermotif) -->
+          <rect x="44" y="136" width="212" height="58" fill="#065f46" stroke="#022c22" stroke-width="1.5"/>
+          <rect x="44" y="142" width="212" height="4" fill="#f59e0b"/>
+          <rect x="44" y="184" width="212" height="4" fill="#f59e0b"/>
+          <text x="150" y="162" text-anchor="middle" font-size="9" font-weight="800" fill="#ffffff">${escapeSvg(sBrand.toUpperCase())}</text>
+          <text x="150" y="175" text-anchor="middle" font-size="7.5" font-weight="600" fill="#fef3c7">${escapeSvg(sProd)}</text>
+
+          <!-- Tali Rami & Hang Tag Menggantung di Sudut Boks -->
+          <path d="M 226 64 Q 252 44 288 78" fill="none" stroke="#92400e" stroke-width="2" stroke-dasharray="3 2"/>
+          <circle cx="226" cy="64" r="4" fill="#78350f"/>
+
+          <!-- Hang Tag Kraft/Ivory 350gsm -->
+          <g transform="translate(292, 68)">
+            <polygon points="16,0 98,0 114,18 114,168 0,168 0,18" fill="#fffbeb" stroke="#78350f" stroke-width="2"/>
+            <circle cx="57" cy="14" r="5" fill="#f7f5f0" stroke="#78350f" stroke-width="1.8"/>
+            <text x="57" y="42" text-anchor="middle" font-size="8" font-weight="800" fill="#065f46">HANG TAG</text>
+            <text x="57" y="55" text-anchor="middle" font-size="7" font-weight="700" fill="#1c1917">${escapeSvg(sBrand)}</text>
+            <line x1="12" y1="64" x2="102" y2="64" stroke="#d6d3d1" stroke-width="1"/>
+            <text x="57" y="80" text-anchor="middle" font-size="6.8" fill="#57534e">• Filosofi Motif Wastra</text>
+            <text x="57" y="93" text-anchor="middle" font-size="6.8" fill="#57534e">• Asal Daerah &amp; Pengrajin</text>
+            <text x="57" y="106" text-anchor="middle" font-size="6.8" fill="#57534e">• Care Instruction (Lerak)</text>
+            <rect x="14" y="124" width="86" height="24" rx="4" fill="#ecfdf5" stroke="#059669"/>
+            <text x="57" y="139" text-anchor="middle" font-size="6.8" font-weight="800" fill="#065f46">Peniti Bohlam / Tali Rami</text>
+          </g>
+
+          <!-- Garis Dimensi -->
+          <line x1="44" y1="286" x2="256" y2="286" stroke="#57534e" stroke-width="1.3"/>
+          <line x1="44" y1="280" x2="44" y2="292" stroke="#57534e" stroke-width="1.3"/>
+          <line x1="256" y1="280" x2="256" y2="292" stroke="#57534e" stroke-width="1.3"/>
+          <text x="150" y="302" text-anchor="middle" font-size="8" font-family="JetBrains Mono" font-weight="700" fill="#1c1917">Dimensi Produk: ${escapeSvg(sDim)}</text>
+        `;
+
+      } else if (svgMode === 'necklace_card') {
+        badge.textContent = 'Display Card + Pillow Box';
+        caption.textContent = 'Skema Kartu Penyangga Kalung Anti-Kusut (Die-Cut Card), Mini Hang Tag & Pillow/Drawer Box.';
+        markup = `
+          <text x="135" y="24" text-anchor="middle" font-size="9" font-weight="800" fill="#44403c">KARTU PENYANGGA KALUNG</text>
+          <text x="345" y="24" text-anchor="middle" font-size="9" font-weight="800" fill="#44403c">PILLOW / DRAWER BOX</text>
+
+          <!-- Die-Cut Necklace Display Card -->
+          <rect x="64" y="46" width="142" height="218" rx="8" fill="#fffbeb" stroke="#78350f" stroke-width="2.2"/>
+          <!-- Lubang Gantung Rak -->
+          <rect x="115" y="56" width="40" height="8" rx="4" fill="#f7f5f0" stroke="#78350f" stroke-width="1.4"/>
+          <text x="135" y="84" text-anchor="middle" font-size="8.5" font-weight="800" fill="#065f46">${escapeSvg(sBrand.toUpperCase())}</text>
+
+          <!-- Celah Pengait Bahu Anti-Kusut -->
+          <line x1="64" y1="104" x2="84" y2="112" stroke="#dc2626" stroke-width="2"/>
+          <line x1="206" y1="104" x2="186" y2="112" stroke="#dc2626" stroke-width="2"/>
+
+          <!-- Siluet Rantai & Liontin Kalung -->
+          <path d="M 84 112 Q 135 196 186 112" fill="none" stroke="#b45309" stroke-width="2.4"/>
+          <polygon points="135,164 148,182 135,202 122,182" fill="#065f46" stroke="#f59e0b" stroke-width="2"/>
+          <circle cx="135" cy="182" r="4" fill="#fef3c7"/>
+
+          <text x="135" y="226" text-anchor="middle" font-size="7.2" font-weight="700" fill="#1c1917">${escapeSvg(sProd)}</text>
+          <text x="135" y="242" text-anchor="middle" font-size="6.6" fill="#57534e">Handcrafted Etnik · Anti-Tarnish</text>
+
+          <!-- Pillow Box / Drawer Box di Kanan -->
+          <path d="M 272 64 Q 345 84 418 64 L 418 250 Q 345 230 272 250 Z"
+                fill="url(#kraftGrad)" stroke="#57534e" stroke-width="2.2"/>
+          <rect x="294" y="124" width="102" height="62" rx="6" fill="#ffffff" stroke="#065f46" stroke-width="1.6"/>
+          <text x="345" y="148" text-anchor="middle" font-size="8" font-weight="800" fill="#065f46">${escapeSvg(sBrand)}</text>
+          <text x="345" y="162" text-anchor="middle" font-size="6.8" fill="#57534e">Stiker Segel + Mini Hang Tag</text>
+          <text x="345" y="175" text-anchor="middle" font-size="6.5" fill="#78716c">Tali Rami &amp; Story Card</text>
+
+          <!-- Callout Celah Anti-Kusut -->
+          <text x="135" y="288" text-anchor="middle" font-size="7.8" font-family="JetBrains Mono" font-weight="700" fill="#1c1917">Celah Kunci Rantai + Dimensi: ${escapeSvg(sDim)}</text>
+        `;
+
+      } else if (svgMode === 'bag_dustbag') {
+        badge.textContent = 'Dust Bag + Hang Tag';
+        caption.textContent = 'Skema Tas dengan Pengisi Bentuk (Stuffing Paper), Dust Bag Blacu Serut & Hang Tag Tali Rami.';
+        markup = `
+          <text x="145" y="24" text-anchor="middle" font-size="9" font-weight="800" fill="#44403c">DUST BAG SERUT &amp; TAS</text>
+          <text x="360" y="24" text-anchor="middle" font-size="9" font-weight="800" fill="#44403c">HANG TAG &amp; CARE CARD</text>
+
+          <!-- Dust Bag Blacu Serut -->
+          <rect x="52" y="54" width="186" height="214" rx="10" fill="#fafaf9" stroke="#78716c" stroke-width="2.2" stroke-dasharray="6 3"/>
+          <!-- Tali Serut Atas -->
+          <line x1="46" y1="74" x2="244" y2="74" stroke="#92400e" stroke-width="2.5"/>
+          <path d="M 238 74 Q 254 92 246 112" fill="none" stroke="#92400e" stroke-width="2"/>
+
+          <!-- Siluet Tas Rajut di Dalam Dust Bag -->
+          <path d="M 115 118 Q 145 84 175 118" fill="none" stroke="#065f46" stroke-width="4"/>
+          <rect x="86" y="118" width="118" height="122" rx="12" fill="#d1fae5" stroke="#065f46" stroke-width="2"/>
+          <text x="145" y="166" text-anchor="middle" font-size="8" font-weight="800" fill="#064e3b">Stuffing Paper</text>
+          <text x="145" y="180" text-anchor="middle" font-size="7" fill="#065f46">(Penjaga Bentuk Tas)</text>
+          <text x="145" y="218" text-anchor="middle" font-size="7.5" font-weight="800" fill="#1c1917">${escapeSvg(sBrand)}</text>
+
+          <!-- Hang Tag di Kanan -->
+          <g transform="translate(294, 66)">
+            <rect x="0" y="0" width="116" height="176" rx="8" fill="url(#kraftGrad)" stroke="#57534e" stroke-width="2"/>
+            <circle cx="58" cy="16" r="5" fill="#f7f5f0" stroke="#57534e" stroke-width="1.8"/>
+            <text x="58" y="46" text-anchor="middle" font-size="8" font-weight="800" fill="#1c1917">HANG TAG KRIYA</text>
+            <text x="58" y="60" text-anchor="middle" font-size="7" font-weight="700" fill="#065f46">${escapeSvg(sProd)}</text>
+            <line x1="14" y1="72" x2="102" y2="72" stroke="#78716c" stroke-width="1"/>
+            <text x="58" y="90" text-anchor="middle" font-size="6.8" fill="#292524">• Bahan Serat / Benang</text>
+            <text x="58" y="104" text-anchor="middle" font-size="6.8" fill="#292524">• Nama Pengrajin Rajut</text>
+            <text x="58" y="118" text-anchor="middle" font-size="6.8" fill="#292524">• Panduan Cuci &amp; Simpan</text>
+            <rect x="14" y="136" width="88" height="24" rx="4" fill="#ffffff" stroke="#57534e"/>
+            <text x="58" y="151" text-anchor="middle" font-size="6.8" font-weight="700" fill="#1c1917">Tali Rami / Pita Grosgrain</text>
+          </g>
+
+          <text x="230" y="302" text-anchor="middle" font-size="8" font-family="JetBrains Mono" font-weight="700" fill="#1c1917">Dimensi Produk: ${escapeSvg(sDim)} · + Silica Gel &amp; Gable/Window Box</text>
+        `;
+
+      } else if (svgMode === 'kriya_mailer') {
+        badge.textContent = 'Mailer Box + Honeycomb';
+        caption.textContent = 'Skema Corrugated Mailer Box E-Flute + Paper Honeycomb Wrap + Stiker Segel & Hang Tag.';
+        markup = `
+          <text x="230" y="24" text-anchor="middle" font-size="9" font-weight="800" fill="#44403c">CORRUGATED MAILER BOX E-FLUTE + PELINDUNG BENTURAN</text>
+
+          <!-- Mailer Box -->
+          <rect x="76" y="48" width="308" height="218" rx="8" fill="url(#kraftGrad)" stroke="#57534e" stroke-width="2.4"/>
+          <!-- Honeycomb Wrap & Partisi Dalam -->
+          <rect x="96" y="68" width="268" height="178" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.5" stroke-dasharray="5 3"/>
+          <text x="230" y="92" text-anchor="middle" font-size="8" font-weight="800" fill="#92400e">Paper Honeycomb Wrap + Partisi Karton Pengunci</text>
+
+          <!-- Zona Label Utama -->
+          <rect x="132" y="112" width="196" height="106" rx="6" fill="#ffffff" stroke="#065f46" stroke-width="1.8"/>
+          <rect x="132" y="112" width="196" height="24" rx="4" fill="#065f46"/>
+          <text x="230" y="128" text-anchor="middle" font-size="8.5" font-weight="800" fill="#ffffff">${escapeSvg(sBrand.toUpperCase())}</text>
+          <text x="230" y="154" text-anchor="middle" font-size="8" font-weight="700" fill="#1c1917">${escapeSvg(sProd)}</text>
+          <text x="230" y="172" text-anchor="middle" font-size="7" fill="#57534e">Hang Tag Pengrajin · Story Card · Stiker Segel</text>
+          <text x="230" y="198" text-anchor="middle" font-size="7.5" font-family="JetBrains Mono" font-weight="700" fill="#065f46">Dimensi: ${escapeSvg(sDim)}</text>
+
+          <text x="230" y="298" text-anchor="middle" font-size="8" font-family="JetBrains Mono" font-weight="700" fill="#1c1917">Standar Tahan Uji Jatuh Ekspedisi + Stiker Fragile</text>
+        `;
+
+      } else if (svgMode === 'bottle_pangan') {
+        badge.textContent = 'Botol / Jar + Induction Seal';
+        caption.textContent = 'Skema Wadah Kaku Food Grade + Induction Liner + Shrink Band & Label Wajib Halal 2026.';
+        markup = `
+          <text x="230" y="24" text-anchor="middle" font-size="9" font-weight="800" fill="#44403c">BOTOL / JAR FOOD GRADE + SEGEL GANDA</text>
+          <rect x="192" y="46" width="76" height="24" rx="4" fill="#1c1917"/>
+          <rect x="188" y="66" width="84" height="9" fill="#059669"/>
+          <path d="M 194 75 L 266 75 L 266 98 Q 300 116 300 144 L 300 276 Q 300 288 286 288 L 174 288 Q 160 288 160 276 L 160 144 Q 160 116 194 98 Z"
+                fill="#ecfdf5" stroke="#065f46" stroke-width="2.2"/>
+          <rect x="172" y="142" width="116" height="124" rx="6" fill="#ffffff" stroke="#065f46" stroke-width="1.8"/>
+          <rect x="178" y="148" width="104" height="20" rx="3" fill="#065f46"/>
+          <text x="230" y="161" text-anchor="middle" font-size="8" font-weight="800" fill="#ffffff">${escapeSvg(sBrand.toUpperCase())}</text>
+          <text x="230" y="184" text-anchor="middle" font-size="7.5" font-weight="700" fill="#1c1917">${escapeSvg(sProd)}</text>
+          <text x="230" y="202" text-anchor="middle" font-size="6.8" fill="#57534e">Komposisi · P-IRT/BPOM · Exp</text>
+          <rect x="182" y="236" width="96" height="20" rx="4" fill="#15803d"/>
+          <text x="230" y="249" text-anchor="middle" font-size="7.2" font-weight="800" fill="#ffffff">HALAL INDONESIA 2026</text>
+          <text x="230" y="312" text-anchor="middle" font-size="8" font-family="JetBrains Mono" font-weight="700" fill="#1c1917">Isi/Dimensi: ${escapeSvg(sDim)}</text>
+        `;
+
+      } else {
+        // Standing Pouch Pangan
+        badge.textContent = 'Standing Pouch Barrier';
+        caption.textContent = 'Skema Standing Pouch 3 Lapis (Metalized/Foil) + Zip-Lock + Zona Wajib Halal 2026.';
+        markup = `
+          <text x="230" y="24" text-anchor="middle" font-size="9" font-weight="800" fill="#44403c">STANDING POUCH BARRIER + ZIP-LOCK</text>
+          <path d="M 148 46 L 312 46 L 320 278 Q 320 288 308 288 L 152 288 Q 140 288 140 278 Z"
+                fill="url(#foilGrad)" stroke="#44403c" stroke-width="2.2"/>
+          <line x1="148" y1="74" x2="312" y2="74" stroke="#0284c7" stroke-width="2.4" stroke-dasharray="5 3"/>
+          <text x="230" y="66" text-anchor="middle" font-size="7" font-weight="700" fill="#0369a1">ZIP-LOCK RESEALABLE &amp; TEAR NOTCH</text>
+
+          <rect x="162" y="96" width="136" height="162" rx="6" fill="#ffffff" stroke="#065f46" stroke-width="1.8"/>
+          <rect x="168" y="102" width="124" height="22" rx="4" fill="#065f46"/>
+          <text x="230" y="116" text-anchor="middle" font-size="8.5" font-weight="800" fill="#ffffff">${escapeSvg(sBrand.toUpperCase())}</text>
+          <text x="230" y="142" text-anchor="middle" font-size="7.8" font-weight="700" fill="#1c1917">${escapeSvg(sProd)}</text>
+          <text x="230" y="162" text-anchor="middle" font-size="6.8" fill="#57534e">• Komposisi &amp; Alergen</text>
+          <text x="230" y="175" text-anchor="middle" font-size="6.8" fill="#57534e">• Baik digunakan sebelum</text>
+          <text x="230" y="188" text-anchor="middle" font-size="6.8" fill="#57534e">• Izin Edar P-IRT / BPOM</text>
+
+          <rect x="174" y="226" width="112" height="20" rx="4" fill="#15803d"/>
+          <text x="230" y="239" text-anchor="middle" font-size="7.2" font-weight="800" fill="#ffffff">HALAL INDONESIA 2026</text>
+          <text x="230" y="312" text-anchor="middle" font-size="8" font-family="JetBrains Mono" font-weight="700" fill="#1c1917">Ukuran/Netto: ${escapeSvg(sDim)}</text>
+        `;
+      }
+
+      layer.innerHTML = markup;
+    }
+
+    function escapeSvg(text) {
+      return text.replace(/[<>&'"]/g, ch => ({
+        '<': '&lt;', '>': '&gt;', '&': '&amp;', '\'': '&apos;', '"': '&quot;'
+      }[ch]));
+    }
+
+    // 6. PRESET CONTOH CEPAT (MENGISI FORM SAJA, KESIMPULAN TETAP TERKUNCI SAMPAI TOMBOL ANALISIS DIKLIK)
+    function applyPreset(type) {
+      resetCanvasForm(true);
+
+      if (type === 'kalung') {
+        document.getElementById('brandName').value = 'Etnika Manik Sulawesi';
+        document.getElementById('productName').value = 'Kalung Etnik Manik & Tenun Toraja';
+        document.getElementById('productCategory').value = 'aksesoris';
+        document.getElementById('productDimension').value = '18 x 9 x 2,5 cm (65 gram)';
+        document.getElementById('sellingPrice').value = '145000';
+        document.getElementById('monthlyCapacity').value = '120';
+
+        setCheckboxes('threat', ['tangled_gores', 'lembap_jamur']);
+        document.getElementById('salesChannel').value = 'galeri_pameran';
+        document.getElementById('priceSegment').value = 'menengah';
+
+        setCheckboxes('workshopTool', ['manual', 'percetakan_luar']);
+        document.getElementById('targetMoq').value = 'mikro';
+        document.getElementById('visualTheme').value = 'ecocraft';
+
+        fillCostRows([
+          [175000, 50],   // Pillow box kraft
+          [120000, 100],  // Die-cut necklace display card 350gsm
+          [95000, 100],   // Mini hang tag + story card + stiker segel
+          [45000, 100],   // Tali rami + strip anti-tarnish
+          [30000, 20]     // Bubble mailer kirim
+        ]);
+        [4, 4, 4, 4, 4, 4, 4, 4].forEach((s, i) => setPillarScore(PILLAR_CRITERIA[i].id, s));
+        document.getElementById('consultantNotesInput').value =
+          'Ingin memastikan posisi celah kartu penyangga kalung agar rantai tidak melorot saat dipajang miring di pameran kriya.';
+
+      } else if (type === 'tas_rajut') {
+        document.getElementById('brandName').value = 'Ananta Rajut & Wastra';
+        document.getElementById('productName').value = 'Tas Rajut Katun Kombinasi Tenun';
+        document.getElementById('productCategory').value = 'rajutan';
+        document.getElementById('productDimension').value = '26 x 20 x 9 cm (380 gram)';
+        document.getElementById('sellingPrice').value = '285000';
+        document.getElementById('monthlyCapacity').value = '80';
+
+        setCheckboxes('threat', ['kusut_lipat', 'lembap_jamur']);
+        document.getElementById('salesChannel').value = 'hampers_gift';
+        document.getElementById('priceSegment').value = 'premium';
+
+        setCheckboxes('workshopTool', ['manual', 'percetakan_luar']);
+        document.getElementById('targetMoq').value = 'mikro';
+        document.getElementById('visualTheme').value = 'elegan_butik';
+
+        fillCostRows([
+          [450000, 50],   // Gable box kraft/ivory + dust bag blacu
+          [60000, 100],   // Stuffing paper bebas tinta + silica gel
+          [140000, 100],  // Hang tag art carton 350gsm + story card pengrajin
+          [50000, 100],   // Pita grosgrain + peniti bohlam
+          [75000, 25]     // Master carton corrugated
+        ]);
+        [4, 4, 4, 4, 3, 4, 4, 4].forEach((s, i) => setPillarScore(PILLAR_CRITERIA[i].id, s));
+        document.getElementById('consultantNotesInput').value =
+          'Mohon rekomendasi desain Hang Tag dan Care Instruction Card yang elegan namun tetap hemat untuk produksi di bawah 100 pcs/bulan.';
+
+      } else if (type === 'kopi_pangan') {
+        document.getElementById('brandName').value = 'Roastery Pegunungan Latimojong';
+        document.getElementById('productName').value = 'Kopi Arabika Bubuk Medium Roast 250g';
+        document.getElementById('productCategory').value = 'pangan_bubuk';
+        document.getElementById('productDimension').value = '14 x 8 x 23 cm (250 gram)';
+        document.getElementById('sellingPrice').value = '75000';
+        document.getElementById('monthlyCapacity').value = '500';
+
+        setCheckboxes('threat', ['oksigen_uv', 'lembap_jamur']);
+        document.getElementById('salesChannel').value = 'marketplace';
+        document.getElementById('priceSegment').value = 'menengah';
+
+        setCheckboxes('workshopTool', ['sealer_heatgun', 'percetakan_luar']);
+        document.getElementById('targetMoq').value = 'kecil';
+        document.getElementById('visualTheme').value = 'proteksi_maksimal';
+
+        fillCostRows([
+          [440000, 100],  // Standing pouch foil + valve + zipper
+          [0, 100],
+          [185000, 100],  // Stiker vinyl anti-air depan belakang (wajib Halal 2026)
+          [35000, 100],   // Silica gel food grade
+          [16000, 20]     // Kardus kirim corrugated
+        ]);
+        [4, 4, 4, 4, 4, 4, 3, 4].forEach((s, i) => setPillarScore(PILLAR_CRITERIA[i].id, s));
+        document.getElementById('consultantNotesInput').value =
+          'Ingin konsultasi tata letak logo Halal 2026 dan komposisi di stiker belakang agar tidak menutupi katup one-way valve.';
+      }
+
+      recalculateCostTable();
+      updateCompletionProgress();
+      showToast('Contoh data berhasil diisikan ke formulir. Tekan tombol "Analisis & Tampilkan Kesimpulan Kemasan" untuk membuka hasilnya.', 'info');
+    }
+
+    function setCheckboxes(name, values) {
+      document.querySelectorAll(`input[name="${name}"]`).forEach(cb => {
+        cb.checked = values.includes(cb.value);
+      });
+    }
+
+    function fillCostRows(rows) {
+      rows.forEach((pair, idx) => {
+        const n = idx + 1;
+        document.getElementById(`costPrice${n}`).value = pair[0];
+        document.getElementById(`costQty${n}`).value = pair[1];
+      });
+    }
+
+    // 7. RESET FORMULIR & KUNCI KEMBALI HASIL
+    function resetCanvasForm(silent = false) {
+      document.getElementById('canvasInputForm').reset();
+      document.querySelectorAll('.field-error').forEach(el => el.classList.remove('field-error'));
+      document.getElementById('validationAlertBox').classList.add('hidden');
+      document.getElementById('matrixFilledCounter').textContent = 'Terisi: 0 / 8 kriteria';
+
+      renderPillarMatrix();
+      recalculateCostTable();
+      updateCompletionProgress();
+
+      isResultUnlocked = false;
+      document.getElementById('consultantReportSection').style.display = 'none';
+      const lockBox = document.getElementById('lockedPanelBox');
+      lockBox.style.display = 'block';
+      lockBox.className = 'no-print bg-white rounded-2xl border-2 border-dashed border-stone-300 p-8 sm:p-10 text-center shadow-sm';
+      document.getElementById('lockedPanelIcon').className = 'fa-solid fa-lock';
+      document.getElementById('lockedPanelTitle').textContent = 'Hasil Analisis, Rekomendasi Kemasan & Blueprint Visual Masih Terkunci';
+      document.getElementById('lockedPanelDesc').innerHTML =
+        'Kesimpulan bahan/model kemasan (termasuk solusi khusus Wastra, Kalung/Aksesoris, Tas Rajut, Kriya &amp; Pangan), rekomendasi <strong>Hang Tag / Label</strong>, ilustrasi blueprint SVG dinamis, dan ringkasan siap cetak PDF akan tampil di sini setelah seluruh kolom wajib terisi dan tombol <strong>"Analisis &amp; Tampilkan Kesimpulan Kemasan"</strong> ditekan.';
+
+      if (!silent) {
+        showToast('Seluruh isian form telah direset dan hasil analisis dikunci kembali.', 'info');
+      }
+    }
+
+    // 8. CETAK PDF KONSULTAN
+    function printConsultantPdf() {
+      if (!isResultUnlocked) {
+        showToast('Tekan tombol "Analisis & Tampilkan Kesimpulan Kemasan" terlebih dahulu sebelum mencetak PDF.', 'warning');
+        return;
+      }
+      showToast('Membuka dialog cetak / simpan PDF untuk Konsultan Kemasan...', 'info');
+      setTimeout(() => {
+        window.print();
+      }, 300);
+    }
+
+    // INISIALISASI HALAMAN (SEMUA KOSONG & HASIL TERKUNCI)
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPillarMatrix();
+      recalculateCostTable();
+      updateCompletionProgress();
+    });
+  </script>
+</body>
+</html>
